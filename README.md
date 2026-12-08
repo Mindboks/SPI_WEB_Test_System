@@ -63,6 +63,25 @@ APP_ENV=development DATABASE_URL=postgresql://... python manage.py init-db
 APP_ENV=development DATABASE_URL=postgresql://... python app.py
 ```
 
+## 別のPC（学校PCなど）で作業を始める
+作業中のブランチは `feature/multi-school` です（`main` は Render で動いている旧版なので、公開の準備ができるまで混ぜないこと）。
+
+1. 必要なもの: [Git](https://git-scm.com/)、[Python 3.12 以降](https://www.python.org/)、VS Code（Claude Code 拡張）
+2. 取得:
+   ```bash
+   git clone https://github.com/Mindboks/SPI_WEB_Test_System.git
+   cd SPI_WEB_Test_System
+   git switch feature/multi-school
+   python -m venv venv
+   venv\Scriptsctivate          # Mac/Linux は source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+3. 画面を動かして確認したいときは PostgreSQL が必要です（[公式インストーラー](https://www.postgresql.org/download/windows/) か Docker Desktop）。
+   用意できたら下の「ローカルで画面を確認する」の手順で起動します。
+4. 作業の終わりに `git add -A && git commit -m "..." && git push`、もう一方のPCでは始める前に `git pull`。
+   **両方のPCで同時に編集しない**こと（先に pull、終わったら push）。
+5. `.env`（パスワード・APIキー）は GitHub に上げません。必要なPCで `.env.example` をコピーして作ります。
+
 ## ローカルで画面を確認する（デモデータ）
 VS Code の Go Live（Live Server）は HTML をそのまま表示するだけなので、このアプリ（Python）は動きません。
 PostgreSQL を用意したうえで、次のように起動してください。
