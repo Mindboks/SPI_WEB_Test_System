@@ -47,7 +47,13 @@ def generate(prompt, timeout=60):
     def run():
         try:
             if _mode == 'genai':
-                resp = _client.models.generate_content(model=MODEL, contents=prompt)
+                cfg = None
+                try:  # 思考モードを切ると出力トークン（=費用）が大きく減る
+                    from google.genai import types
+                    cfg = types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_budget=0))
+                except Exception:  # noqa: BLE001
+                    cfg = None
+                resp = _client.models.generate_content(model=MODEL, contents=prompt, config=cfg)
             else:
                 resp = _client.generate_content(prompt)
             box['text'] = (resp.text or '').strip()
@@ -203,8 +209,8 @@ def _extract(text, name):
     return ''
 
 
-def motivation(data):
-    text = generate(_motivation_prompt(data), timeout=60)
+def motivation(data, use_ai=True):
+    text = generate(_motivation_prompt(data), timeout=60) if use_ai else None
     if not text:
         return dict(SAMPLE_MOTIVATION)
     return {

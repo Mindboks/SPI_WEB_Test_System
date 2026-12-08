@@ -12,7 +12,8 @@ import re
 
 from flask import Response, abort, flash, g, redirect, render_template, request, url_for
 
-from core.csv_import import LOGIN_ID_RE, decode_csv_bytes, parse_students_csv, parse_test_csv
+from core import plans
+from core.csv_import import EMAIL_RE, LOGIN_ID_RE, decode_csv_bytes, parse_students_csv, parse_test_csv
 from core.db import db_cursor, query_all, query_one
 from core.timeutil import to_jst
 from core.security import (STAFF_ROLES, generate_initial_password, hash_password,
@@ -33,6 +34,25 @@ def _classes():
                      "AND class_id IS NOT NULL AND class_id <> '' GROUP BY class_id ORDER BY class_id",
                      (g.school['id'],))
     return rows
+
+
+def _expired_redirect():
+    """利用期間外なら、登録系の操作を止めてプラン案内へ。"""
+    if g.sub['active']:
+        return None
+    flash('利用期間が終了しているため、この操作はできません。結果の閲覧とCSV出力は引き続き可能です。'
+          + ('「プラン・お支払い」から有料プランをお申し込みください。' if g.user['role'] == 'school_admin'
+             else '学校管理者に有料プランの申し込みを依頼してください。'), 'warning')
+    return redirect(url_for('school.billing') if g.user['role'] == 'school_admin' else url_for('school.admin_dashboard'))
+
+
+def _student_room(cur):
+    """あと何名学生を登録できるか（上限なしは None）。"""
+    limit = g.school['max_students']
+    if limit is None:
+        return None
+    cur.execute("SELECT COUNT(*) AS n FROM users WHERE school_id = %s AND role = 'student'", (g.school['id'],))
+    return max(0, limit - cur.fetchone()['n'])
 
 
 def _read_upload(field):
@@ -77,6 +97,8 @@ def admin_dashboard():
 @bp.route('/admin/tests', methods=['POST'])
 @staff_required
 def upload_test():
+    if (r := _expired_redirect()):
+        return r
     name = (request.form.get('test_name') or '').strip()[:200]
     target_class = (request.form.get('target_class') or '').strip()[:50]
     try:
@@ -252,6 +274,8 @@ def users():
 @bp.route('/admin/users/import', methods=['POST'])
 @staff_required
 def import_students():
+    if (r := _expired_redirect()):
+        return r
     try:
         text = _read_upload('students_csv')
     except ValueError as e:
@@ -267,6 +291,14 @@ def import_students():
 
     issued, created, updated, skipped = [], 0, 0, []
     with db_cursor() as cur:
+        cur.execute('SELECT login_id FROM users WHERE school_id = %s', (g.school['id'],))
+        existing_ids = {r['login_id'] for r in cur.fetchall()}
+        new_count = sum(1 for s in students if s['login_id'] not in existing_ids)
+        room = _student_room(cur)
+        if room is not None and new_count > room:
+            flash(f'登録できる学生は、あと {room} 名です（今回の新規 {new_count} 名）。'
+                  f'現在のプランの上限は {g.school["max_students"]} 名です。', 'danger')
+            return redirect(url_for('school.users'))
         for s in students:
             cur.execute('SELECT id, role FROM users WHERE school_id = %s AND login_id = %s',
                         (g.school['id'], s['login_id']))
@@ -292,6 +324,8 @@ def import_students():
 @bp.route('/admin/users/create', methods=['POST'])
 @staff_required
 def create_user():
+    if (r := _expired_redirect()):
+        return r
     role = request.form.get('role', 'student')
     if role not in ROLE_LABELS:
         abort(400)
@@ -308,6 +342,9 @@ def create_user():
         return redirect(url_for('school.users'))
     pw = generate_initial_password()
     with db_cursor() as cur:
+        if role == 'student' and _student_room(cur) == 0:
+            flash(f'学生数が現在のプランの上限（{g.school["max_students"]}名）に達しています。', 'danger')
+            return redirect(url_for('school.users'))
         cur.execute('INSERT INTO users (school_id, login_id, name, role, class_id, password_hash, must_change_password) '
                     'VALUES (%s, %s, %s, %s, %s, %s, TRUE)',
                     (g.school['id'], login_id, name, role, class_id, hash_password(pw)))
@@ -406,3 +443,48 @@ def settings():
         flash('学校設定を保存しました。', 'success')
         return redirect(url_for('school.settings'))
     return render_template('settings.html')
+
+
+# ---------------------------------------------------------------------
+# プラン・お支払い（学校管理者のみ）
+# ---------------------------------------------------------------------
+@bp.route('/admin/billing')
+@admin_required
+def billing():
+    usage = query_one("SELECT "
+                      "(SELECT COUNT(*) FROM users WHERE school_id = %(s)s AND role = 'student') AS students, "
+                      "(SELECT COALESCE(SUM(count), 0) FROM ai_usage WHERE school_id = %(s)s "
+                      " AND month = date_trunc('month', NOW() AT TIME ZONE 'Asia/Tokyo')::date) AS ai_used",
+                      {'s': g.school['id']})
+    requests_ = query_all('SELECT * FROM billing_requests WHERE school_id = %s ORDER BY id DESC LIMIT 20',
+                          (g.school['id'],))
+    contact = query_one('SELECT contact_name, contact_email, contact_phone FROM schools WHERE id = %s',
+                        (g.school['id'],))
+    return render_template('billing.html', plans=plans.PLANS, usage=usage, requests=requests_, contact=contact,
+                           paid_max=plans.PAID_MAX_STUDENTS, paid_ai=plans.PAID_AI_LIMIT, tax=plans.TAX_NOTE)
+
+
+@bp.route('/admin/billing/request', methods=['POST'])
+@admin_required
+def billing_request():
+    plan = plans.PLAN_BY_KEY.get(request.form.get('plan_key', ''))
+    billing_name = (request.form.get('billing_name') or '').strip()[:200]
+    note = (request.form.get('note') or '').strip()[:1000]
+    contact_name = (request.form.get('contact_name') or '').strip()[:100]
+    contact_email = (request.form.get('contact_email') or '').strip()[:254]
+    if not plan or not billing_name or not contact_name or not EMAIL_RE.match(contact_email):
+        flash('プラン・請求書の宛名・ご担当者名・メールアドレスを正しく入力してください。', 'danger')
+        return redirect(url_for('school.billing'))
+    with db_cursor() as cur:
+        cur.execute("SELECT 1 FROM billing_requests WHERE school_id = %s AND status = 'pending'", (g.school['id'],))
+        if cur.fetchone():
+            flash('お手続き中のお申し込みがあります。変更する場合はお問い合わせください。', 'warning')
+            return redirect(url_for('school.billing'))
+        cur.execute('UPDATE schools SET contact_name = %s, contact_email = %s WHERE id = %s',
+                    (contact_name, contact_email, g.school['id']))
+        cur.execute('INSERT INTO billing_requests (school_id, plan_key, months, amount, billing_name, note, requested_by) '
+                    'VALUES (%s, %s, %s, %s, %s, %s, %s)',
+                    (g.school['id'], plan['key'], plan['months'], plan['price'], billing_name, note, g.user['id']))
+    flash(f'{plan["label"]}（{plan["price"]:,}円・{plans.TAX_NOTE}）のお申し込みを受け付けました。'
+          '請求書をご担当者さまのメールアドレスへお送りします。お振込みの確認後、利用期間が延長されます。', 'success')
+    return redirect(url_for('school.billing'))

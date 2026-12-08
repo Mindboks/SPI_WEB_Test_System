@@ -6,6 +6,20 @@
         <li class="nav-item"><a class="nav-link {{ 'active' if active == 'users' }}" href="{{ url_for('school.users') }}"><i class="bi bi-people"></i> 学生・アカウント</a></li>
         {% if user.role == 'school_admin' %}
         <li class="nav-item"><a class="nav-link {{ 'active' if active == 'settings' }}" href="{{ url_for('school.settings') }}"><i class="bi bi-palette"></i> 学校設定</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if active == 'billing' }}" href="{{ url_for('school.billing') }}"><i class="bi bi-credit-card"></i> プラン・お支払い</a></li>
         {% endif %}
     </ul>
 </div>
+{% if not sub.active %}
+<div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-exclamation-octagon-fill"></i> <b>利用期間が終了しています。</b>新しいテストの登録・受験はできません（結果の閲覧・CSV出力は可能です）。</span>
+    {% if user.role == 'school_admin' %}<a href="{{ url_for('school.billing') }}" class="btn btn-danger btn-sm fw-bold">有料プランを申し込む</a>{% endif %}
+</div>
+{% elif sub.plan == 'trial' %}
+<div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+    <span><i class="bi bi-gift"></i> 無料体験中：<b>残り {{ sub.days_left }} 日</b>（学生{{ school.max_students }}名・AIアドバイス月{{ school.ai_monthly_limit }}回まで）</span>
+    {% if user.role == 'school_admin' %}<a href="{{ url_for('school.billing') }}" class="btn btn-primary btn-sm fw-bold">プランを見る</a>{% endif %}
+</div>
+{% elif sub.plan == 'paid' and sub.days_left is not none and sub.days_left <= 30 %}
+<div class="alert alert-warning py-2"><i class="bi bi-hourglass-split"></i> 有料プランの残り期間は <b>{{ sub.days_left }} 日</b>です。{% if user.role == 'school_admin' %}<a href="{{ url_for('school.billing') }}">延長のお申し込みはこちら</a>{% endif %}</div>
+{% endif %}

@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from flask import (Blueprint, Response, abort, flash, g, redirect, render_template,
                    request, session, url_for)
 
+from core import plans
 from core.db import db_cursor, query_one
 from core.security import (hash_password, password_problem, roles_required,
                            verify_password)
@@ -19,11 +20,13 @@ LOCK_MINUTES = 15
 def _load_school(endpoint, values):
     code = (values.pop('school_code', '') or '').lower()
     school = query_one('SELECT id, code, name, theme_color, login_message, ai_comment_enabled, '
-                       'motivation_enabled, is_active, (logo IS NOT NULL) AS has_logo '
+                       'motivation_enabled, is_active, (logo IS NOT NULL) AS has_logo, '
+                       'plan, expires_at, max_students, ai_monthly_limit '
                        'FROM schools WHERE code = %s', (code,))
     if not school or not school['is_active']:
         abort(404)
     g.school = school
+    g.sub = plans.status(school)
     g.user = None
     if session.get('sid') == school['id'] and session.get('uid'):
         g.user = query_one('SELECT id, login_id, name, role, class_id, must_change_password '

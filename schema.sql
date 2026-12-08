@@ -107,3 +107,45 @@ CREATE TABLE IF NOT EXISTS attempts (
 );
 CREATE INDEX IF NOT EXISTS attempts_school_idx ON attempts (school_id, submitted_at DESC);
 CREATE INDEX IF NOT EXISTS attempts_user_test_idx ON attempts (user_id, test_id, status);
+
+-- ---------------------------------------------------------------------
+-- v3.1: 契約（無料体験・有料プラン）と利用上限
+--   plan: trial（無料体験）/ paid（有料）/ unlimited（運営者が無期限に設定）
+--   max_students / ai_monthly_limit が NULL なら上限なし
+-- ---------------------------------------------------------------------
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS plan             VARCHAR(20) NOT NULL DEFAULT 'trial';
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS expires_at       TIMESTAMPTZ;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS max_students     INTEGER;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS ai_monthly_limit INTEGER;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS contact_name     VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS contact_email    VARCHAR(254) NOT NULL DEFAULT '';
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS contact_phone    VARCHAR(30)  NOT NULL DEFAULT '';
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS signup_ip        VARCHAR(64);
+DO $$ BEGIN
+    ALTER TABLE schools ADD CONSTRAINT schools_plan_check CHECK (plan IN ('trial', 'paid', 'unlimited'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- 有料プランの申し込み（請求書・振込 → 運営者が入金確認して有効化）
+CREATE TABLE IF NOT EXISTS billing_requests (
+    id            BIGSERIAL PRIMARY KEY,
+    school_id     INTEGER     NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+    plan_key      VARCHAR(10) NOT NULL,
+    months        INTEGER     NOT NULL,
+    amount        INTEGER     NOT NULL,           -- 税込金額（円）
+    billing_name  VARCHAR(200) NOT NULL DEFAULT '',  -- 請求書の宛名
+    note          TEXT        NOT NULL DEFAULT '',
+    status        VARCHAR(20) NOT NULL DEFAULT 'pending',
+    requested_by  BIGINT      REFERENCES users(id) ON DELETE SET NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    paid_at       TIMESTAMPTZ,
+    CONSTRAINT billing_status_check CHECK (status IN ('pending', 'paid', 'cancelled'))
+);
+CREATE INDEX IF NOT EXISTS billing_school_idx ON billing_requests (school_id, created_at DESC);
+
+-- AI利用回数（月ごと）
+CREATE TABLE IF NOT EXISTS ai_usage (
+    school_id  INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+    month      DATE    NOT NULL,
+    count      INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (school_id, month)
+);

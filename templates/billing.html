@@ -1,0 +1,96 @@
+{% extends "layout.html" %}
+{% block title %}プラン・お支払い{% endblock %}
+{% block content %}
+{% set active = 'billing' %}{% include '_admin_nav.html' %}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 rounded-3 mb-3">
+            <div class="card-body p-4">
+                <div class="small text-muted fw-bold">現在のプラン</div>
+                <div class="fs-4 fw-bold mb-2">{{ sub.name }}</div>
+                {% if sub.plan == 'unlimited' %}
+                    <div class="text-success small"><i class="bi bi-infinity"></i> 期限・上限なし</div>
+                {% else %}
+                    <div class="small">利用期限: <b>{{ sub.expires_at|to_jst('%Y年%m月%d日') }}</b>
+                        {% if sub.active %}（残り {{ sub.days_left }} 日）{% else %}<span class="badge bg-danger">終了</span>{% endif %}</div>
+                {% endif %}
+                <hr>
+                <div class="small mb-2">学生数</div>
+                {% set ms = school.max_students %}
+                <div class="d-flex justify-content-between small"><span>{{ usage.students }} 名</span><span class="text-muted">{{ ms ~ ' 名まで' if ms else '上限なし' }}</span></div>
+                <div class="progress mb-3" style="height: 6px"><div class="progress-bar" style="width: {{ [usage.students * 100 // ms, 100]|min if ms else 0 }}%"></div></div>
+                <div class="small mb-2">今月のAIアドバイス</div>
+                {% set al = school.ai_monthly_limit %}
+                <div class="d-flex justify-content-between small"><span>{{ usage.ai_used }} 回</span><span class="text-muted">{{ al ~ ' 回まで' if al else '上限なし' }}</span></div>
+                <div class="progress" style="height: 6px"><div class="progress-bar bg-success" style="width: {{ [usage.ai_used * 100 // al, 100]|min if al else 0 }}%"></div></div>
+            </div>
+        </div>
+        {% if requests %}
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-white fw-bold small">お申し込み履歴</div>
+            <ul class="list-group list-group-flush small">
+                {% for r in requests %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ r.created_at|to_jst('%Y/%m/%d') }} {{ r.months }}ヶ月 {{ '{:,}'.format(r.amount) }}円</span>
+                    {% if r.status == 'pending' %}<span class="badge bg-warning text-dark">入金待ち</span>
+                    {% elif r.status == 'paid' %}<span class="badge bg-success">有効化済み</span>
+                    {% else %}<span class="badge bg-secondary">取消</span>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        {% if sub.plan == 'unlimited' %}
+        <div class="alert alert-success">この学校は運営者により無期限で設定されています。お申し込みは不要です。</div>
+        {% else %}
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header text-white py-3" style="background: var(--school-color)">
+                <h2 class="h6 mb-0 fw-bold"><i class="bi bi-receipt"></i> 有料プランのお申し込み（請求書払い）</h2>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('school.billing_request') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 mb-4">
+                        {% for p in plans %}
+                        <div class="col-sm-6">
+                            <input type="radio" class="btn-check" name="plan_key" id="plan-{{ p.key }}" value="{{ p.key }}" {{ 'checked' if p.badge == '人気' }} required>
+                            <label class="btn btn-outline-primary w-100 text-start p-3 h-100" for="plan-{{ p.key }}">
+                                <div class="d-flex justify-content-between"><b>{{ p.label }}</b>{% if p.badge %}<span class="badge bg-success">{{ p.badge }}</span>{% endif %}</div>
+                                <div class="fs-4 fw-bold">{{ '{:,}'.format(p.price) }}<small class="fs-6">円（{{ tax }}）</small></div>
+                                <div class="small opacity-75">月あたり {{ '{:,}'.format(p.per_month) }}円{% if p.saving %} ／ {{ '{:,}'.format(p.saving) }}円おトク{% endif %}</div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="small text-muted">すべてのプラン共通: 学生{{ paid_max }}名まで・先生アカウント無制限・AIアドバイス月{{ '{:,}'.format(paid_ai) }}回まで。残り期間がある場合は、その後ろに期間が追加されます。</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">請求書の宛名 <span class="text-danger">*</span></label>
+                        <input name="billing_name" class="form-control" value="{{ school.name }} 御中" maxlength="200" required>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">ご担当者名 <span class="text-danger">*</span></label>
+                            <input name="contact_name" class="form-control" value="{{ contact.contact_name or user.name }}" maxlength="100" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">請求書の送付先メール <span class="text-danger">*</span></label>
+                            <input type="email" name="contact_email" class="form-control" value="{{ contact.contact_email }}" maxlength="254" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small">ご要望（任意）</label>
+                        <textarea name="note" class="form-control" rows="2" placeholder="例: 見積書も必要です／支払いは来月末になります"></textarea>
+                    </div>
+                    <button class="btn btn-school fw-bold px-4">申し込む</button>
+                    <span class="small text-muted ms-2">お申し込み後、請求書をメールでお送りします。お振込みの確認後に有効化されます。</span>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

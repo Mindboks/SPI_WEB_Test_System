@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>無料体験のお申し込み | {{ service_name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/lp.css') }}" rel="stylesheet">
+</head>
+<body>
+{% include '_lp_nav.html' %}
+
+<section class="page-head pb-5">
+    <div class="container">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-5">
+                <span class="eyebrow">無料体験のお申し込み</span>
+                <h1 class="mt-3 mb-3">1分で、学校専用の<br>CBTページができます。</h1>
+                <p class="lead-sub">お申し込み後すぐに管理画面が使えます。<br>{{ trial_days }}日間、すべての機能を無料でお試しください。</p>
+                <ul class="list-unstyled lead-sub mt-4">
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>クレジットカード登録不要</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>体験後に自動で課金されません</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>学生{{ trial_students }}名・AIアドバイス月{{ trial_ai }}回まで</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>体験中のデータは有料プランにそのまま引き継ぎ</li>
+                </ul>
+                <figure class="photo mt-4 mb-0 d-none d-lg-block" style="height: 220px"><img src="{{ url_for('static', filename='img/photos/teacher.webp') }}" alt="ノートパソコンの前でほほえむ先生" width="1000" height="563" style="object-position: 70% center"></figure>
+                <div class="bg-white border rounded-4 p-3 mt-4 small text-secondary">
+                    <div class="fw-bold text-dark mb-1"><i class="bi bi-signpost-split"></i> お申し込み後の流れ</div>
+                    ① 学生名簿CSVを登録 → ② 問題CSVを登録 → ③ 学生にログインURLを配布
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="form-card">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}<div class="alert alert-danger small" style="white-space: pre-line">{% for cat, msg in messages %}{{ msg }}{% if not loop.last %}
+{% endif %}{% endfor %}</div>{% endif %}
+                    {% endwith %}
+                    <form method="POST" novalidate>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <!-- 機械的な送信の対策（人には見えない欄） -->
+                        <div style="position:absolute; left:-9999px" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+
+                        <h2 class="h6 fw-bold text-secondary mb-3">学校の情報</h2>
+                        <div class="mb-3">
+                            <label class="form-label" for="school_name">学校名・団体名 <span class="text-danger">*</span></label>
+                            <input id="school_name" name="school_name" class="form-control" value="{{ form.school_name or '' }}" placeholder="例: 〇〇専門学校" maxlength="100" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label" for="code">学校コード（ログインURLになります） <span class="text-danger">*</span></label>
+                            <input id="code" name="code" class="form-control font-monospace" value="{{ form.code or '' }}" placeholder="例: H111310700041 または sample-school" maxlength="32" required autocapitalize="off">
+                            <div class="form-text">文部科学省の学校コードがあればそれを、なければ半角英数字とハイフンで決めてください（2〜32文字）。<br>
+                                ログインURL: <code id="url-preview">{{ request.host_url }}s/<span>…</span>/login</code></div>
+                        </div>
+
+                        <h2 class="h6 fw-bold text-secondary mb-3">ご担当者さま（学校管理者）</h2>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="contact_name">お名前 <span class="text-danger">*</span></label>
+                                <input id="contact_name" name="contact_name" class="form-control" value="{{ form.contact_name or '' }}" maxlength="100" autocomplete="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="contact_phone">電話番号（任意）</label>
+                                <input id="contact_phone" name="contact_phone" class="form-control" value="{{ form.contact_phone or '' }}" maxlength="30" autocomplete="tel">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="contact_email">メールアドレス <span class="text-danger">*</span></label>
+                            <input id="contact_email" type="email" name="contact_email" class="form-control" value="{{ form.contact_email or '' }}" maxlength="254" autocomplete="email" required>
+                            <div class="form-text">ご案内・請求書の送付先になります。</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="admin_login_id">管理者のログインID <span class="text-danger">*</span></label>
+                            <input id="admin_login_id" name="admin_login_id" class="form-control font-monospace" value="{{ form.admin_login_id or '' }}" placeholder="例: admin" maxlength="50" autocomplete="username" required>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label" for="password">パスワード（8文字以上） <span class="text-danger">*</span></label>
+                                <input id="password" type="password" name="password" class="form-control" minlength="8" autocomplete="new-password" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="password_confirm">パスワード（確認） <span class="text-danger">*</span></label>
+                                <input id="password_confirm" type="password" name="password_confirm" class="form-control" minlength="8" autocomplete="new-password" required>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" name="agree" id="agree" value="1">
+                            <label class="form-check-label small" for="agree">
+                                <a href="{{ url_for('public.terms') }}" target="_blank">利用規約</a>と<a href="{{ url_for('public.privacy') }}" target="_blank">プライバシーポリシー</a>に同意します
+                            </label>
+                        </div>
+                        <button class="btn btn-grad btn-lg w-100 fw-bold"><i class="bi bi-rocket-takeoff"></i> 無料体験を始める</button>
+                        <p class="text-center small text-secondary mt-3 mb-0">すでにご利用中の方は <a href="{{ url_for('public.index') }}#login">こちらからログイン</a></p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include '_lp_footer.html' %}
+<script>
+const codeIn = document.getElementById('code'), prev = document.querySelector('#url-preview span');
+function upd() { prev.textContent = (codeIn.value.normalize('NFKC').trim().toLowerCase()) || '…'; }
+codeIn.addEventListener('input', upd); upd();
+</script>
+</body>
+</html>

@@ -145,6 +145,7 @@ def parse_test_csv(text):
 #   列: 学籍番号, 氏名, クラス, 初期パスワード（任意）
 # ---------------------------------------------------------------------
 LOGIN_ID_RE = re.compile(r'^[A-Za-z0-9_.@-]{1,50}$')
+EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 
 def parse_students_csv(text):

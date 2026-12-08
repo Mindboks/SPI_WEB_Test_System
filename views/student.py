@@ -19,6 +19,20 @@ GRACE_SECONDS = 60          # 通信遅延を考慮した締切後の猶予
 ALLOW_ANSWER_CHANGE = False  # 旧仕様: 一度選んだ解答は変更不可（True にすると変更可）
 
 
+def consume_ai():
+    """今月のAI利用回数を1増やす。上限に達していれば False（定型文に切り替える）。"""
+    if not ai.available():
+        return False
+    limit = g.school['ai_monthly_limit']
+    with db_cursor() as cur:
+        cur.execute("INSERT INTO ai_usage (school_id, month, count) "
+                    "VALUES (%(s)s, date_trunc('month', NOW() AT TIME ZONE 'Asia/Tokyo')::date, 1) "
+                    "ON CONFLICT (school_id, month) DO UPDATE SET count = ai_usage.count + 1 "
+                    "WHERE %(lim)s::int IS NULL OR ai_usage.count < %(lim)s::int RETURNING count",
+                    {'s': g.school['id'], 'lim': limit})
+        return cur.fetchone() is not None
+
+
 def _test_for_student(cur, test_id):
     cur.execute('SELECT * FROM tests WHERE id = %s AND school_id = %s AND is_published '
                 "AND (target_class = %s OR target_class = '*')",
@@ -70,6 +84,9 @@ def student_dashboard():
 @bp.route('/student/test/<int:test_id>/start')
 @roles_required('student')
 def take_test(test_id):
+    if not g.sub['active']:
+        flash('学校の利用期間が終了しているため、現在テストを受験できません。先生にお問い合わせください。', 'warning')
+        return redirect(url_for('school.student_dashboard'))
     with db_cursor() as cur:
         test = _test_for_student(cur, test_id)
         if not test:
@@ -216,8 +233,8 @@ def api_ai_comment(attempt_id):
         return jsonify({'comment': res['comment']})
     if res['status'] == 'cheated':
         return jsonify({'comment': '不正検知により試験が終了したため、コメントはありません。'})
-    comment = ai.result_comment(res['score'] or 0, res['details'] or {}, res['test_name'],
-                                use_ai=g.school['ai_comment_enabled'])
+    use_ai = g.school['ai_comment_enabled'] and consume_ai()
+    comment = ai.result_comment(res['score'] or 0, res['details'] or {}, res['test_name'], use_ai=use_ai)
     with db_cursor() as cur:
         cur.execute('UPDATE attempts SET comment = %s WHERE id = %s AND comment IS NULL', (comment, attempt_id))
     return jsonify({'comment': comment})
@@ -250,4 +267,4 @@ def generate_motivation():
     missing = [f for f in MOTIVATION_REQUIRED if not data.get(f)]
     if missing:
         return jsonify({'error': f'必須項目が不足しています: {missing}'}), 400
-    return jsonify(ai.motivation(data))
+    return jsonify(ai.motivation(data, use_ai=consume_ai()))

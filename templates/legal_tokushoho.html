@@ -1,0 +1,24 @@
+{% extends 'lp_page.html' %}
+{% block title %}特定商取引法に基づく表記{% endblock %}
+{% block body %}
+<div class="table-responsive">
+<table class="table table-bordered bg-white align-middle">
+    <tbody>
+        <tr><th class="table-light" style="width: 30%">販売事業者</th><td>{{ operator.name }}</td></tr>
+        <tr><th class="table-light">運営責任者</th><td>{{ operator.rep }}</td></tr>
+        <tr><th class="table-light">所在地</th><td>{{ operator.address }}</td></tr>
+        <tr><th class="table-light">電話番号</th><td>{{ operator.phone }}</td></tr>
+        <tr><th class="table-light">メールアドレス</th><td>{{ operator.email }}</td></tr>
+        <tr><th class="table-light">販売価格</th><td>
+            {% for p in plans %}{{ p.label }}: {{ '{:,}'.format(p.price) }}円（{{ tax }}）<br>{% endfor %}
+            <a href="{{ url_for('public.pricing') }}">料金ページ</a>もご覧ください。</td></tr>
+        <tr><th class="table-light">商品代金以外の必要料金</th><td>銀行振込手数料、インターネット接続にかかる通信料</td></tr>
+        <tr><th class="table-light">お支払い方法</th><td>銀行振込（請求書払い）</td></tr>
+        <tr><th class="table-light">お支払い時期</th><td>請求書発行日から【14日】以内</td></tr>
+        <tr><th class="table-light">サービスの提供時期</th><td>ご入金の確認後、速やかに利用期間を延長します</td></tr>
+        <tr><th class="table-light">返品・キャンセル</th><td>有料プランのご入金後、利用期間の開始から一度もご利用（テストの登録・受験など）がない場合は、お申し出によりお支払い額を全額返金します。ご利用があった場合は、期間の途中で解約されても返金しません。<br>返金をご希望の場合は、上記メールアドレスまでご連絡ください。<br>{{ trial_days }}日間の無料体験で事前に機能をご確認いただけます。</td></tr>
+        <tr><th class="table-light">動作環境</th><td>Google Chrome / Microsoft Edge の最新版（パソコン推奨）</td></tr>
+    </tbody>
+</table>
+</div>
+{% endblock %}

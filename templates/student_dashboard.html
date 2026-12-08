@@ -11,6 +11,9 @@
     </div>
 </div>
 
+{% if not sub.active %}
+<div class="alert alert-warning"><i class="bi bi-pause-circle"></i> 現在、この学校の利用期間が終了しているため、テストを受験できません。先生にお問い合わせください。</div>
+{% endif %}
 <div class="row g-4">
     <div class="col-md-6">
         <div class="card shadow-sm border-0 rounded-3">

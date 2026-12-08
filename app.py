@@ -14,9 +14,19 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from core.security import csrf_protect, csrf_token
 from core.timeutil import duration_text, to_jst
 
-APP_VERSION = 'v3.0.0 - Multi-School Edition'
+APP_VERSION = 'v3.1.0'
 SERVICE_NAME = os.environ.get('SERVICE_NAME', 'MI RAI')
 IS_DEV = os.environ.get('APP_ENV', 'production') == 'development'
+
+# 規約・特商法ページに表示する運営者情報（.env で設定。未設定は【 】の空欄表示）
+OPERATOR = {
+    'name': os.environ.get('OPERATOR_NAME') or 'MIRAI',
+    'rep': os.environ.get('OPERATOR_REP') or '【運営責任者名】',
+    'address': os.environ.get('OPERATOR_ADDRESS') or '埼玉県さいたま市浦和区常盤1丁目',
+    'phone': os.environ.get('OPERATOR_PHONE') or '【電話番号】',
+    'email': os.environ.get('CONTACT_EMAIL') or '【メールアドレス】',
+    'ready': os.environ.get('LEGAL_READY') == '1',
+}
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -44,7 +54,8 @@ app.add_template_filter(duration_text, 'duration')
 def inject_globals():
     return dict(app_version=APP_VERSION, service_name=SERVICE_NAME, csrf_token=csrf_token,
                 contact_email=os.environ.get('CONTACT_EMAIL', ''),
-                school=getattr(g, 'school', None), user=getattr(g, 'user', None))
+                school=getattr(g, 'school', None), user=getattr(g, 'user', None),
+                sub=getattr(g, 'sub', None), operator=OPERATOR)
 
 
 @app.before_request

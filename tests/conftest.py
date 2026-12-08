@@ -25,7 +25,7 @@ from core.security import hash_password  # noqa: E402
 @pytest.fixture(autouse=True)
 def fresh_db():
     with db_cursor() as cur:
-        cur.execute('DROP TABLE IF EXISTS attempts, questions, tests, users, schools CASCADE')
+        cur.execute('DROP TABLE IF EXISTS ai_usage, billing_requests, attempts, questions, tests, users, schools CASCADE')
     apply_schema()
     yield
 
@@ -36,9 +36,11 @@ def app():
     return flask_app
 
 
-def make_school(code='alpha', name='アルファ学校'):
+def make_school(code='alpha', name='アルファ学校', plan='unlimited'):
     with db_cursor() as cur:
-        cur.execute('INSERT INTO schools (code, name) VALUES (%s, %s) RETURNING id', (code, name))
+        cur.execute("INSERT INTO schools (code, name, plan, expires_at) VALUES (%s, %s, %s, "
+                    "CASE WHEN %s = 'unlimited' THEN NULL ELSE NOW() + INTERVAL '30 days' END) RETURNING id",
+                    (code, name, plan, plan))
         return cur.fetchone()['id']
 
 

@@ -8,127 +8,11 @@
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet">
-    <style>
-        :root {
-            --c-blue: #2563eb; --c-green: #10b981; --c-ink: #0f172a; --c-sub: #475569; --c-line: #e2e8f0; --c-bg: #f8fafc;
-            --grad: linear-gradient(135deg, #2563eb 0%, #10b981 100%);
-        }
-        body { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; color: var(--c-ink); background: #fff; }
-        a { color: var(--c-blue); }
-        .grad-text { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .btn-grad { background: var(--grad); color: #fff; border: 0; box-shadow: 0 8px 24px rgba(37,99,235,.25); }
-        .btn-grad:hover { color: #fff; filter: brightness(1.05); transform: translateY(-1px); }
-        .section { padding: 96px 0; }
-        .section-alt { background: var(--c-bg); }
-        .eyebrow { display: inline-block; font-size: .8rem; font-weight: 700; letter-spacing: .08em; color: var(--c-blue);
-                   background: #eff6ff; border-radius: 999px; padding: .35rem .9rem; }
-        .section-title { font-weight: 800; font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.4; margin: .8rem 0 1rem; }
-        .lead-sub { color: var(--c-sub); font-size: 1.05rem; line-height: 1.9; }
-
-        /* nav */
-        .lp-nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--c-line); }
-        .lp-brand { font-weight: 800; font-size: 1.35rem; color: var(--c-ink); text-decoration: none; display: flex; align-items: center; gap: .5rem; }
-        .lp-brand .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--grad); display: grid; place-items: center; color: #fff; font-size: 1.1rem; }
-
-        /* hero */
-        .hero { position: relative; overflow: hidden; padding: 88px 0 96px;
-                background: radial-gradient(1000px 500px at 85% 10%, rgba(16,185,129,.12), transparent 60%),
-                            radial-gradient(900px 500px at 10% 90%, rgba(37,99,235,.10), transparent 60%); }
-        .hero h1 { font-weight: 900; font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.3; letter-spacing: .01em; }
-        .hero .lead-sub { font-size: 1.15rem; }
-        .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--c-sub); background: #fff;
-                border: 1px solid var(--c-line); border-radius: 999px; padding: .35rem .8rem; }
-        .chip i { color: var(--c-green); }
-
-        /* hero visual */
-        .visual { position: relative; min-height: 480px; }
-        .mock { position: absolute; background: #fff; border-radius: 16px; border: 1px solid var(--c-line);
-                box-shadow: 0 24px 60px rgba(15,23,42,.12); }
-        .mock-csv { top: 10px; left: 0; width: 62%; padding: 14px; transform: rotate(-3deg); }
-        .mock-csv table { width: 100%; font-size: .72rem; border-collapse: collapse; }
-        .mock-csv th, .mock-csv td { border: 1px solid #e5e7eb; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90px; }
-        .mock-csv th { background: #ecfdf5; color: #065f46; }
-        .mock-file { display: flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 700; margin-bottom: 8px; color: #047857; }
-        .mock-exam { top: 140px; right: 0; width: 64%; padding: 16px; }
-        .mock-exam .q { font-size: .85rem; font-weight: 700; margin: 8px 0 10px; }
-        .mock-exam .opt { font-size: .78rem; border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
-        .mock-exam .opt.on { border-color: var(--c-blue); background: #eff6ff; }
-        .mock-score { bottom: 0; left: 8%; width: 46%; padding: 14px; display: flex; gap: 12px; align-items: center; }
-        .mock-score .big { font-size: 2rem; font-weight: 900; line-height: 1; }
-        .arrow-badge { position: absolute; top: 150px; left: 30%; width: 44px; height: 44px; border-radius: 50%; background: var(--grad);
-                       color: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(37,99,235,.35); z-index: 3; }
-
-        /* pain */
-        .pain { background: #fff; border: 1px solid var(--c-line); border-radius: 16px; padding: 28px; height: 100%; }
-        .pain .ic { font-size: 1.8rem; color: #94a3b8; }
-        .resolve { background: var(--grad); color: #fff; border-radius: 20px; padding: 28px 32px; font-size: clamp(1.1rem, 2.2vw, 1.5rem); font-weight: 800; }
-
-        /* steps */
-        .step { position: relative; background: #fff; border: 1px solid var(--c-line); border-radius: 20px; padding: 32px 28px; height: 100%; }
-        .step .no { font-weight: 900; font-size: .85rem; letter-spacing: .1em; color: var(--c-blue); }
-        .step .ic { width: 56px; height: 56px; border-radius: 16px; background: #eff6ff; color: var(--c-blue); display: grid; place-items: center; font-size: 1.6rem; margin: 12px 0 16px; }
-        .step h3 { font-weight: 800; font-size: 1.2rem; }
-        .step p { color: var(--c-sub); margin: 0; line-height: 1.8; }
-        .step .time { display: inline-block; margin-top: 14px; font-size: .8rem; font-weight: 700; color: #047857; background: #ecfdf5; border-radius: 999px; padding: .2rem .7rem; }
-
-        /* csv showcase */
-        .csv-box { background: #fff; border: 1px solid var(--c-line); border-radius: 16px; overflow: hidden; box-shadow: 0 12px 32px rgba(15,23,42,.06); }
-        .csv-box .bar { background: #107c41; color: #fff; font-size: .8rem; padding: 8px 14px; font-weight: 700; }
-        .csv-box table { width: 100%; font-size: .8rem; margin: 0; }
-        .csv-box th { background: #f1f5f9; font-weight: 700; }
-        .csv-box th, .csv-box td { border: 1px solid #e5e7eb; padding: 6px 8px; }
-        .q-card { background: #fff; border: 2px solid var(--c-blue); border-radius: 16px; padding: 22px; box-shadow: 0 12px 32px rgba(37,99,235,.12); }
-
-        /* features */
-        .feat { background: #fff; border: 1px solid var(--c-line); border-radius: 18px; padding: 26px; height: 100%; transition: .2s; }
-        .feat:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(15,23,42,.08); }
-        .feat .ic { font-size: 1.6rem; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .feat h3 { font-size: 1.05rem; font-weight: 800; margin: 10px 0 6px; }
-        .feat p { font-size: .92rem; color: var(--c-sub); margin: 0; line-height: 1.75; }
-
-        .target { border-radius: 16px; padding: 22px; background: #fff; border: 1px solid var(--c-line); text-align: center; height: 100%; }
-        .target i { font-size: 2rem; color: var(--c-blue); }
-        .target b { display: block; margin-top: 8px; }
-        .target span { font-size: .85rem; color: var(--c-sub); }
-
-        .sec-item { display: flex; gap: 14px; align-items: flex-start; }
-        .sec-item i { font-size: 1.4rem; color: var(--c-green); }
-
-        /* faq */
-        .faq details { background: #fff; border: 1px solid var(--c-line); border-radius: 14px; padding: 18px 22px; margin-bottom: 12px; }
-        .faq summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
-        .faq summary::-webkit-details-marker { display: none; }
-        .faq summary::after { content: '＋'; color: var(--c-blue); }
-        .faq details[open] summary::after { content: '－'; }
-        .faq details p { margin: 12px 0 0; color: var(--c-sub); line-height: 1.85; }
-
-        /* cta */
-        .cta { background: var(--c-ink); color: #fff; border-radius: 28px; padding: 64px 32px; position: relative; overflow: hidden; }
-        .cta::before { content: ''; position: absolute; inset: 0; background: radial-gradient(600px 300px at 90% 0%, rgba(16,185,129,.35), transparent 60%),
-                       radial-gradient(600px 300px at 0% 100%, rgba(37,99,235,.35), transparent 60%); }
-        .cta > * { position: relative; }
-        .code-form { max-width: 460px; }
-        .code-form .form-control { border-radius: 12px 0 0 12px; }
-        .code-form .btn { border-radius: 0 12px 12px 0; }
-        footer.lp-foot { color: #94a3b8; font-size: .85rem; padding: 32px 0; }
-        @media (max-width: 991px) { .visual { min-height: 520px; margin-top: 48px; } .section { padding: 72px 0; } }
-        @media (max-width: 575px) { .mock-csv { width: 92%; } .mock-exam { width: 86%; top: 170px; } .mock-score { width: 70%; left: 0; } .arrow-badge { display: none; } }
-    </style>
+    <link href="{{ url_for('static', filename='css/lp.css') }}" rel="stylesheet">
 </head>
 <body>
 
-<!-- ナビ -->
-<nav class="lp-nav">
-    <div class="container d-flex align-items-center justify-content-between py-2">
-        <a class="lp-brand" href="{{ url_for('public.index') }}"><span class="mark"><i class="bi bi-check2-square"></i></span>{{ service_name }}</a>
-        <div class="d-flex align-items-center gap-3">
-            <a href="#how" class="d-none d-md-inline text-decoration-none text-secondary small fw-bold">使い方</a>
-            <a href="#features" class="d-none d-md-inline text-decoration-none text-secondary small fw-bold">機能</a>
-            <a href="#faq" class="d-none d-md-inline text-decoration-none text-secondary small fw-bold">よくある質問</a>
-            <a href="#login" class="btn btn-grad btn-sm fw-bold px-3">ログイン</a>
-        </div>
-    </div>
-</nav>
+{% include '_lp_nav.html' %}
 
 <!-- ヒーロー -->
 <header class="hero">
@@ -142,14 +26,11 @@
                     受験・採点・分析・フィードバックまで、<b>すべてブラウザで完結</b>します。
                 </p>
                 <div class="d-flex flex-wrap gap-3 mb-4">
-                    <a href="#login" class="btn btn-grad btn-lg fw-bold px-4"><i class="bi bi-box-arrow-in-right"></i> 学校コードでログイン</a>
-                    {% if contact_email %}
-                    <a href="mailto:{{ contact_email }}?subject={{ service_name|urlencode }}%20%E5%B0%8E%E5%85%A5%E3%81%AE%E3%81%94%E7%9B%B8%E8%AB%87" class="btn btn-outline-dark btn-lg fw-bold px-4">導入のご相談</a>
-                    {% else %}
-                    <a href="#how" class="btn btn-outline-dark btn-lg fw-bold px-4">使い方を見る</a>
-                    {% endif %}
+                    <a href="{{ url_for('public.signup') }}" class="btn btn-grad btn-lg fw-bold px-4"><i class="bi bi-rocket-takeoff"></i> {{ trial_days }}日間 無料で試す</a>
+                    <a href="#login" class="btn btn-outline-dark btn-lg fw-bold px-4"><i class="bi bi-box-arrow-in-right"></i> 学校コードでログイン</a>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
+                    <span class="chip"><i class="bi bi-check-circle-fill"></i> クレジットカード登録不要</span>
                     <span class="chip"><i class="bi bi-check-circle-fill"></i> インストール不要</span>
                     <span class="chip"><i class="bi bi-check-circle-fill"></i> 提出した瞬間に自動採点</span>
                     <span class="chip"><i class="bi bi-check-circle-fill"></i> 学校ごとの専用ページ</span>
@@ -318,6 +199,10 @@
 <!-- 対象 -->
 <section class="section section-alt pt-0" style="padding-top: 0;">
     <div class="container pt-5">
+        <div class="row g-4 mb-5">
+            <div class="col-md-7"><figure class="photo mb-0" style="height: 300px"><img src="{{ url_for('static', filename='img/photos/students.webp') }}" alt="ノートパソコンを囲んで学ぶ学生たち" loading="lazy" width="1400" height="788"><figcaption><i class="bi bi-laptop"></i> 学生は、ブラウザからそのまま受験</figcaption></figure></div>
+            <div class="col-md-5"><figure class="photo mb-0" style="height: 300px"><img src="{{ url_for('static', filename='img/photos/teacher.webp') }}" alt="ノートパソコンの前でほほえむ先生" loading="lazy" width="1000" height="563" style="object-position: 70% center"><figcaption><i class="bi bi-cup-hot"></i> 先生は、採点をまかせて指導に集中</figcaption></figure></div>
+        </div>
         <h2 class="h4 fw-bold text-center mb-4">こんな学校・団体で</h2>
         <div class="row g-3">
             <div class="col-6 col-md-3"><div class="target"><i class="bi bi-buildings"></i><b>専門学校・高校</b><span>小テスト・資格・就職試験対策</span></div></div>
@@ -349,11 +234,40 @@
     </div>
 </section>
 
+<!-- 料金 -->
+<section class="section" id="pricing">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="eyebrow">料金</span>
+            <h2 class="section-title">1校まるごと、月額 <span class="grad-text">{{ '{:,}'.format(plans[-1].per_month) }}円</span>から。</h2>
+            <p class="lead-sub">学生{{ paid_students }}名まで・先生アカウント無制限。生徒数で料金が増えないから安心です。</p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            {% for p in plans %}
+            <div class="col-sm-6 col-lg-3">
+                <div class="price-card text-center {{ 'featured' if p.badge }}">
+                    {% if p.badge %}<span class="ribbon">{{ p.badge }}</span>{% endif %}
+                    <div class="plan">{{ p.label }}</div>
+                    <div class="amount">{{ '{:,}'.format(p.price) }}<small>円</small></div>
+                    <div class="per">月あたり {{ '{:,}'.format(p.per_month) }}円（{{ tax }}）</div>
+                    {% if p.saving %}<div><span class="save">{{ '{:,}'.format(p.saving) }}円おトク</span></div>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+            <a href="{{ url_for('public.pricing') }}" class="btn btn-outline-dark fw-bold px-4">料金の詳細を見る</a>
+            <a href="{{ url_for('public.signup') }}" class="btn btn-grad fw-bold px-4 ms-2">まずは無料で試す</a>
+        </div>
+    </div>
+</section>
+
 <!-- FAQ -->
 <section class="section section-alt" id="faq">
     <div class="container" style="max-width: 860px">
         <div class="text-center mb-5"><span class="eyebrow">FAQ</span><h2 class="section-title">よくある質問</h2></div>
         <div class="faq">
+            <details><summary>無料体験のあと、自動で料金がかかりますか？</summary><p>かかりません。{{ trial_days }}日間の無料体験が終わっても自動で課金されることはなく、有料プランをお申し込みいただいた場合のみ請求書をお送りします。</p></details>
             <details><summary>特別なソフトや機器は必要ですか？</summary><p>いいえ。インターネットにつながったパソコンと、ブラウザ（Google Chrome / Microsoft Edge 推奨）があれば使えます。</p></details>
             <details><summary>問題はどうやって作りますか？</summary><p>Excelで1行に1問ずつ入力し、「CSV形式」で保存してアップロードします。見出し行の入ったサンプルファイルを管理画面からダウンロードできます。</p></details>
             <details><summary>選択肢はいくつまで作れますか？</summary><p>1問につき2〜10個まで設定できます。正解は選択肢の番号でも、選択肢と同じ文字でも指定できます。</p></details>
@@ -369,7 +283,9 @@
     <div class="container">
         <div class="cta text-center">
             <h2 class="section-title text-white mt-0">次のテストから、<br class="d-md-none">紙をなくしませんか。</h2>
-            <p class="mb-4" style="color:#cbd5e1">ご利用中の学校の方は、学校から案内された学校コードを入力してログインしてください。</p>
+            <p class="mb-3" style="color:#cbd5e1">お申し込みは1分。学校専用のページがすぐにできあがります。</p>
+            <a href="{{ url_for('public.signup') }}" class="btn btn-grad btn-lg fw-bold px-5 mb-5"><i class="bi bi-rocket-takeoff"></i> {{ trial_days }}日間 無料で試す</a>
+            <p class="mb-3 small" style="color:#cbd5e1">ご利用中の学校の方は、学校から案内された学校コードを入力してログインしてください。</p>
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for cat, msg in messages %}<div class="alert alert-danger d-inline-block py-2 px-3 small">{{ msg }}</div>{% endfor %}
             {% endwith %}
@@ -387,12 +303,7 @@
     </div>
 </section>
 
-<footer class="lp-foot">
-    <div class="container d-flex flex-wrap justify-content-between gap-2">
-        <span>&copy; {{ service_name }} — CSVではじめる学校のWeb CBT</span>
-        <span>ver.{{ app_version }}</span>
-    </div>
-</footer>
+{% include '_lp_footer.html' %}
 
 <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
 </body>

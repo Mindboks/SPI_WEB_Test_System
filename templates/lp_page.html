@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} | {{ service_name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/lp.css') }}" rel="stylesheet">
+</head>
+<body>
+{% include '_lp_nav.html' %}
+<header class="page-head has-photo" style="--photo: url('{{ url_for('static', filename='img/photos/keyboard.webp') }}')"><div class="container" style="max-width: 860px"><h1 class="mb-0">{{ self.title() }}</h1></div></header>
+<section class="pb-5">
+    <div class="container legal" style="max-width: 860px">
+        {% if not operator.ready %}
+        <div class="draft-note mb-4"><i class="bi bi-pencil-square"></i> この文書は<b>下書き</b>です。【 】の部分を記入し、内容を確認してから公開してください（.env の OPERATOR_* と LEGAL_READY=1）。</div>
+        {% endif %}
+        {% block body %}{% endblock %}
+    </div>
+</section>
+{% include '_lp_footer.html' %}
+</body>
+</html>

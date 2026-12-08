@@ -35,7 +35,9 @@ def create_superadmin(login_id):
 def create_school(code, name, admin_id, admin_name):
     pw = generate_initial_password()
     with db_cursor() as cur:
-        cur.execute('INSERT INTO schools (code, name) VALUES (%s, %s) RETURNING id', (code.lower(), name))
+        # 運営者がコマンドで作る学校は無期限（無料体験にする場合は運営者画面から作成）
+        cur.execute("INSERT INTO schools (code, name, plan) VALUES (%s, %s, 'unlimited') RETURNING id",
+                    (code.lower(), name))
         sid = cur.fetchone()['id']
         cur.execute("INSERT INTO users (school_id, login_id, name, role, password_hash, must_change_password) "
                     "VALUES (%s, %s, %s, 'school_admin', %s, TRUE)", (sid, admin_id, admin_name, hash_password(pw)))

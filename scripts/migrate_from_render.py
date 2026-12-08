@@ -55,7 +55,9 @@ def main():
     nc.execute('SELECT 1 FROM schools WHERE code = %s', (a.school_code,))
     if nc.fetchone():
         sys.exit(f'学校コード「{a.school_code}」は新DBにすでに存在します。中止しました。')
-    nc.execute('INSERT INTO schools (code, name) VALUES (%s, %s) RETURNING id', (a.school_code, a.school_name))
+    # 自校（移行元）は無期限・上限なし
+    nc.execute("INSERT INTO schools (code, name, plan) VALUES (%s, %s, 'unlimited') RETURNING id",
+               (a.school_code, a.school_name))
     sid = nc.fetchone()['id']
 
     # ---------------- ユーザー ----------------

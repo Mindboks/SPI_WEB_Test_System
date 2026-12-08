@@ -1,0 +1,14 @@
+<!-- ナビ -->
+<nav class="lp-nav">
+    <div class="container d-flex align-items-center justify-content-between py-2">
+        <a class="lp-brand" href="{{ url_for('public.index') }}"><span class="mark"><i class="bi bi-check2-square"></i></span>{{ service_name }}</a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('public.index') }}#how" class="d-none d-lg-inline text-decoration-none text-secondary small fw-bold">使い方</a>
+            <a href="{{ url_for('public.index') }}#features" class="d-none d-lg-inline text-decoration-none text-secondary small fw-bold">機能</a>
+            <a href="{{ url_for('public.pricing') }}" class="d-none d-md-inline text-decoration-none text-secondary small fw-bold">料金</a>
+            <a href="{{ url_for('public.index') }}#faq" class="d-none d-lg-inline text-decoration-none text-secondary small fw-bold">よくある質問</a>
+            <a href="{{ url_for('public.index') }}#login" class="btn btn-outline-dark btn-sm fw-bold px-3">ログイン</a>
+            <a href="{{ url_for('public.signup') }}" class="btn btn-grad btn-sm fw-bold px-3 d-none d-sm-inline-block">無料で試す</a>
+        </div>
+    </div>
+</nav>

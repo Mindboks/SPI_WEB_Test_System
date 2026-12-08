@@ -39,17 +39,25 @@ STUDENTS = [('26401', '山田 太郎', '1A'), ('26402', '佐藤 花子', '1A'), 
 
 def main():
     with db_cursor() as cur:
-        cur.execute('DROP TABLE IF EXISTS attempts, questions, tests, users, schools CASCADE')
+        cur.execute('DROP TABLE IF EXISTS ai_usage, billing_requests, attempts, questions, tests, users, schools CASCADE')
     apply_schema()
     rnd = random.Random(7)
     h = hash_password(PW)
     with db_cursor() as cur:
         cur.execute("INSERT INTO users (login_id, name, role, password_hash, must_change_password) "
                     "VALUES ('owner', '運営者', 'superadmin', %s, FALSE)", (h,))
-        cur.execute("INSERT INTO schools (code, name, theme_color, login_message) VALUES "
-                    "('h111310700041', '浦和専門学校', '#0d6efd', 'ログインIDは学籍番号です。初期パスワードは担任の先生から配布されます。') RETURNING id")
+        cur.execute("INSERT INTO schools (code, name, theme_color, login_message, plan) VALUES "
+                    "('h111310700041', '浦和専門学校', '#0d6efd', 'ログインIDは学籍番号です。初期パスワードは担任の先生から配布されます。', "
+                    "'unlimited') RETURNING id")
         sid = cur.fetchone()['id']
-        cur.execute("INSERT INTO schools (code, name, theme_color) VALUES ('sample-high', 'サンプル高等学校', '#16a34a')")
+        cur.execute("INSERT INTO schools (code, name, theme_color, plan, expires_at, max_students, ai_monthly_limit, "
+                    "contact_name, contact_email) VALUES ('sample-high', 'サンプル高等学校', '#16a34a', 'trial', "
+                    "NOW() + INTERVAL '12 days', 30, 100, '見本 次郎', 'sample@example.com') RETURNING id")
+        sample_id = cur.fetchone()['id']
+        cur.execute("INSERT INTO users (school_id, login_id, name, role, password_hash, must_change_password) "
+                    "VALUES (%s, 'admin', '見本 次郎', 'school_admin', %s, FALSE)", (sample_id, h))
+        cur.execute("INSERT INTO billing_requests (school_id, plan_key, months, amount, billing_name) "
+                    "VALUES (%s, '12m', 12, 98000, 'サンプル高等学校 御中')", (sample_id,))
         cur.execute("INSERT INTO users (school_id, login_id, name, role, password_hash, must_change_password) VALUES "
                     "(%s, 'admin', '管理 太郎', 'school_admin', %s, FALSE), (%s, 'teacher01', '先生 花子', 'teacher', %s, FALSE)",
                     (sid, h, sid, h))

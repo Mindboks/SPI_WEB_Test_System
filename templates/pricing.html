@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>料金 | {{ service_name }}</title>
+    <meta name="description" content="{{ service_name }}の料金。1校まるごと定額、学生{{ paid_students }}名まで。{{ trial_days }}日間の無料体験つき。">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/lp.css') }}" rel="stylesheet">
+</head>
+<body>
+{% include '_lp_nav.html' %}
+
+<header class="page-head text-center has-photo" style="--photo: url('{{ url_for('static', filename='img/photos/study.webp') }}')">
+    <div class="container">
+        <span class="eyebrow">料金プラン</span>
+        <h1 class="mt-3 mb-3">1校まるごと、わかりやすい定額制。</h1>
+        <p class="lead-sub mb-0">学生数で料金が増えない、先生アカウントは無制限。<br class="d-none d-md-inline">長く使うほどおトクになる4つの期間からお選びいただけます。</p>
+    </div>
+</header>
+
+<section class="pb-5">
+    <div class="container">
+        <!-- 無料体験 -->
+        <div class="trial-band d-flex flex-wrap align-items-center justify-content-between gap-4 mb-5">
+            <div>
+                <div class="fw-bold mb-1" style="color:#6ee7b7"><i class="bi bi-gift-fill"></i> まずは無料で</div>
+                <div class="fs-3 fw-bold">{{ trial_days }}日間の無料体験</div>
+                <div style="color:#cbd5e1" class="small mt-1">すべての機能をお試しいただけます（学生{{ trial_students }}名・AIアドバイス月{{ trial_ai }}回まで）。<br>クレジットカード登録不要、体験後に自動で課金されることはありません。</div>
+            </div>
+            <a href="{{ url_for('public.signup') }}" class="btn btn-grad btn-lg fw-bold px-5"><i class="bi bi-rocket-takeoff"></i> 無料で始める</a>
+        </div>
+
+        <!-- プラン -->
+        <div class="row g-4">
+            {% for p in plans %}
+            <div class="col-sm-6 col-lg-3">
+                <div class="price-card {{ 'featured' if p.badge }}">
+                    {% if p.badge %}<span class="ribbon">{{ p.badge }}</span>{% endif %}
+                    <div class="plan">{{ p.label }}</div>
+                    <div class="amount">{{ '{:,}'.format(p.price) }}<small>円（{{ tax }}）</small></div>
+                    <div class="per">月あたり <b>{{ '{:,}'.format(p.per_month) }}円</b></div>
+                    <div style="min-height: 34px">{% if p.saving %}<span class="save">月額プランより {{ '{:,}'.format(p.saving) }}円おトク</span>{% endif %}</div>
+                    <ul>
+                        <li><i class="bi bi-check-lg"></i>学生 {{ paid_students }}名まで</li>
+                        <li><i class="bi bi-check-lg"></i>先生・管理者アカウント無制限</li>
+                        <li><i class="bi bi-check-lg"></i>テストの登録・受験 無制限</li>
+                        <li><i class="bi bi-check-lg"></i>AIアドバイス 月{{ '{:,}'.format(paid_ai) }}回まで</li>
+                        <li><i class="bi bi-check-lg"></i>結果のCSV出力・学校専用ページ</li>
+                    </ul>
+                    <a href="{{ url_for('public.signup') }}" class="btn {{ 'btn-grad' if p.badge else 'btn-outline-dark' }} fw-bold mt-auto">無料体験から始める</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="text-center small text-secondary mt-4 mb-0">学生{{ paid_students }}名を超える学校・複数校舎でのご利用は、個別にお見積もりします。{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a> までご相談ください。{% endif %}</p>
+    </div>
+</section>
+
+<!-- 比較 -->
+<section class="section section-alt">
+    <div class="container" style="max-width: 860px">
+        <h2 class="section-title text-center mb-4">無料体験と有料プランの違い</h2>
+        <div class="table-responsive bg-white rounded-4 border">
+            <table class="table compare mb-0 align-middle">
+                <thead><tr><th></th><th class="text-center">無料体験</th><th class="text-center">有料プラン</th></tr></thead>
+                <tbody>
+                    <tr><th>利用期間</th><td class="text-center">{{ trial_days }}日間</td><td class="text-center">1・3・6・12ヶ月</td></tr>
+                    <tr><th>学生数</th><td class="text-center">{{ trial_students }}名まで</td><td class="text-center">{{ paid_students }}名まで</td></tr>
+                    <tr><th>先生・管理者アカウント</th><td class="text-center">無制限</td><td class="text-center">無制限</td></tr>
+                    <tr><th>テストの登録・受験</th><td class="text-center">無制限</td><td class="text-center">無制限</td></tr>
+                    <tr><th>AIアドバイス・就職サポート</th><td class="text-center">月{{ trial_ai }}回まで</td><td class="text-center">月{{ '{:,}'.format(paid_ai) }}回まで</td></tr>
+                    <tr><th>自動採点・分野別グラフ・CSV出力</th><td class="text-center"><i class="bi bi-check-circle-fill text-success"></i></td><td class="text-center"><i class="bi bi-check-circle-fill text-success"></i></td></tr>
+                    <tr><th>学校専用ページ（ロゴ・カラー）</th><td class="text-center"><i class="bi bi-check-circle-fill text-success"></i></td><td class="text-center"><i class="bi bi-check-circle-fill text-success"></i></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-secondary mt-3 mb-0">※ AIアドバイスが上限に達した月は、定型のアドバイスに自動で切り替わります（採点・グラフはそのまま使えます）。</p>
+    </div>
+</section>
+
+<!-- 支払い -->
+<section class="section">
+    <div class="container" style="max-width: 860px">
+        <h2 class="section-title text-center mb-4">お支払いについて</h2>
+        <div class="row g-4">
+            <div class="col-md-4"><div class="feat"><i class="bi bi-receipt ic"></i><h3>請求書払い</h3><p>管理画面からお申し込み後、請求書をお送りします。銀行振込でお支払いください。</p></div></div>
+            <div class="col-md-4"><div class="feat"><i class="bi bi-calendar-check ic"></i><h3>前払い・自動更新なし</h3><p>選んだ期間分の前払いです。期間が終わっても自動で更新・課金されません。</p></div></div>
+            <div class="col-md-4"><div class="feat"><i class="bi bi-file-earmark-text ic"></i><h3>見積書・領収書</h3><p>学校の会計手続きに必要な見積書・請求書・領収書を発行します。</p></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="section section-alt">
+    <div class="container" style="max-width: 860px">
+        <h2 class="section-title text-center mb-4">料金についてのよくある質問</h2>
+        <div class="faq">
+            <details><summary>無料体験で作ったデータは、有料プランに引き継げますか？</summary><p>はい。学生・テスト・受験結果はそのまま引き継がれます。管理画面の「プラン・お支払い」からお申し込みいただくだけです。</p></details>
+            <details><summary>無料体験が終わるとどうなりますか？</summary><p>新しいテストの登録と受験ができなくなりますが、それまでの結果の閲覧とCSV出力はできます。自動で料金がかかることはありません。</p></details>
+            <details><summary>期間の途中でプランを延長できますか？</summary><p>できます。残りの期間に、新しく申し込んだ期間が足されます。</p></details>
+            <details><summary>返金はできますか？</summary><p>ご入金後、利用期間の開始から一度もご利用（テストの登録・受験など）がない場合は、全額返金します。</p></details>
+            <details><summary>学生が{{ paid_students }}名を超える場合は？</summary><p>個別にお見積もりします。お問い合わせください。</p></details>
+        </div>
+        <div class="text-center mt-5">
+            <a href="{{ url_for('public.signup') }}" class="btn btn-grad btn-lg fw-bold px-5"><i class="bi bi-rocket-takeoff"></i> {{ trial_days }}日間 無料で試す</a>
+        </div>
+    </div>
+</section>
+
+{% include '_lp_footer.html' %}
+<script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

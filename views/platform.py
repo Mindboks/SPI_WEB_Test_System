@@ -4,6 +4,7 @@ import re
 
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 
+from core import plans
 from core.csv_import import LOGIN_ID_RE
 from core.db import db_cursor, query_all, query_one
 from core.security import (generate_initial_password, hash_password, superadmin_required,
@@ -65,9 +66,19 @@ def dashboard():
         "(SELECT COUNT(*) FROM users u WHERE u.school_id = s.id AND u.role = 'student') AS students, "
         "(SELECT COUNT(*) FROM users u WHERE u.school_id = s.id AND u.role <> 'student') AS staff, "
         "(SELECT COUNT(*) FROM tests t WHERE t.school_id = s.id) AS tests, "
-        "(SELECT COUNT(*) FROM attempts a WHERE a.school_id = s.id AND a.status <> 'in_progress') AS attempts "
-        "FROM schools s ORDER BY s.id")
-    return render_template('platform.html', schools=schools)
+        "(SELECT COUNT(*) FROM attempts a WHERE a.school_id = s.id AND a.status <> 'in_progress') AS attempts, "
+        "(SELECT COALESCE(SUM(count), 0) FROM ai_usage u WHERE u.school_id = s.id "
+        " AND u.month = date_trunc('month', NOW() AT TIME ZONE 'Asia/Tokyo')::date) AS ai_used "
+        "FROM schools s ORDER BY s.id DESC")
+    for s in schools:
+        s['sub'] = plans.status(s)
+    pending = query_all("SELECT b.*, s.name AS school_name, s.code, s.contact_name, s.contact_email "
+                        "FROM billing_requests b JOIN schools s ON s.id = b.school_id "
+                        "WHERE b.status = 'pending' ORDER BY b.id")
+    paid_total = query_one("SELECT COALESCE(SUM(amount), 0) AS total FROM billing_requests WHERE status = 'paid' "
+                           "AND paid_at >= date_trunc('month', NOW() AT TIME ZONE 'Asia/Tokyo')")['total']
+    return render_template('platform.html', schools=schools, pending=pending, paid_total=paid_total,
+                           plans=plans.PLANS, plan_names=plans.PLAN_NAMES)
 
 
 @bp.route('/schools', methods=['POST'])
@@ -87,8 +98,14 @@ def create_school():
         flash(f'学校コード「{code}」はすでに使われています。', 'danger')
         return redirect(url_for('platform.dashboard'))
     pw = generate_initial_password()
+    unlimited = request.form.get('plan') == 'unlimited'
     with db_cursor() as cur:
-        cur.execute('INSERT INTO schools (code, name) VALUES (%s, %s) RETURNING id', (code, name))
+        if unlimited:
+            cur.execute("INSERT INTO schools (code, name, plan) VALUES (%s, %s, 'unlimited') RETURNING id", (code, name))
+        else:
+            cur.execute("INSERT INTO schools (code, name, plan, expires_at, max_students, ai_monthly_limit) "
+                        "VALUES (%s, %s, 'trial', NOW() + %s * INTERVAL '1 day', %s, %s) RETURNING id",
+                        (code, name, plans.TRIAL_DAYS, plans.TRIAL_MAX_STUDENTS, plans.TRIAL_AI_LIMIT))
         sid = cur.fetchone()['id']
         cur.execute("INSERT INTO users (school_id, login_id, name, role, password_hash, must_change_password) "
                     "VALUES (%s, %s, %s, 'school_admin', %s, TRUE)", (sid, admin_id, admin_name, hash_password(pw)))
@@ -105,4 +122,61 @@ def toggle_school(school_id):
         row = cur.fetchone()
     if row:
         flash(f'「{row["name"]}」を{"有効" if row["is_active"] else "停止"}にしました。', 'success')
+    return redirect(url_for('platform.dashboard'))
+
+
+def _activate(cur, school_id, months):
+    """有料プランを months ヶ月延長（期限が残っていればその先に足す）。"""
+    cur.execute("UPDATE schools SET plan = CASE WHEN plan = 'unlimited' THEN plan ELSE 'paid' END, "
+                "expires_at = CASE WHEN plan = 'unlimited' THEN expires_at "
+                "  ELSE GREATEST(COALESCE(expires_at, NOW()), NOW()) + %s * INTERVAL '1 month' END, "
+                "max_students = CASE WHEN plan = 'unlimited' THEN max_students ELSE GREATEST(COALESCE(max_students, 0), %s) END, "
+                "ai_monthly_limit = CASE WHEN plan = 'unlimited' THEN ai_monthly_limit "
+                "  ELSE GREATEST(COALESCE(ai_monthly_limit, 0), %s) END "
+                "WHERE id = %s RETURNING name, expires_at",
+                (months, plans.PAID_MAX_STUDENTS, plans.PAID_AI_LIMIT, school_id))
+    return cur.fetchone()
+
+
+@bp.route('/billing/<int:req_id>/<action>', methods=['POST'])
+@superadmin_required
+def billing_action(req_id, action):
+    if action not in ('paid', 'cancel'):
+        return redirect(url_for('platform.dashboard'))
+    with db_cursor() as cur:
+        cur.execute("SELECT * FROM billing_requests WHERE id = %s AND status = 'pending' FOR UPDATE", (req_id,))
+        req = cur.fetchone()
+        if not req:
+            flash('対象のお申し込みが見つかりません。', 'warning')
+            return redirect(url_for('platform.dashboard'))
+        if action == 'cancel':
+            cur.execute("UPDATE billing_requests SET status = 'cancelled' WHERE id = %s", (req_id,))
+            flash('お申し込みを取り消しました。', 'success')
+        else:
+            cur.execute("UPDATE billing_requests SET status = 'paid', paid_at = NOW() WHERE id = %s", (req_id,))
+            row = _activate(cur, req['school_id'], req['months'])
+            flash(f'入金を確認し「{row["name"]}」を有効化しました。', 'success')
+    return redirect(url_for('platform.dashboard'))
+
+
+@bp.route('/schools/<int:school_id>/plan', methods=['POST'])
+@superadmin_required
+def set_plan(school_id):
+    action = request.form.get('action')
+    with db_cursor() as cur:
+        if action == 'unlimited':
+            cur.execute("UPDATE schools SET plan = 'unlimited', expires_at = NULL, max_students = NULL, "
+                        "ai_monthly_limit = NULL WHERE id = %s", (school_id,))
+            flash('無期限・上限なしに設定しました。', 'success')
+        elif action == 'extend':
+            months = request.form.get('months', type=int) or 0
+            if months not in (1, 3, 6, 12):
+                flash('延長する月数を選んでください。', 'danger')
+            else:
+                _activate(cur, school_id, months)
+                flash(f'{months}ヶ月延長しました。', 'success')
+        elif action == 'trial_extend':
+            cur.execute("UPDATE schools SET expires_at = GREATEST(COALESCE(expires_at, NOW()), NOW()) + INTERVAL '14 days' "
+                        "WHERE id = %s AND plan = 'trial'", (school_id,))
+            flash('無料体験を14日延長しました。', 'success')
     return redirect(url_for('platform.dashboard'))
