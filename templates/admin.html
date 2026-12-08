@@ -1,446 +1,173 @@
 {% extends "layout.html" %}
-{% block title %}教員用管理画面 / Teacher Admin{% endblock %}
+{% block title %}管理画面{% endblock %}
 {% block content %}
-<head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<div class="row" style="margin-top: 2%;">
-    <div class="col-md-12 mb-4">
-        <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
-            <h2 class="fw-bold text-dark"><i class="bi bi-shield-lock text-danger"></i> 教員用管理システム</h2>
-            <div>
-                <span class="badge bg-dark p-2 me-2" style="font-size: 0.9rem;">ログイン: {{ session.get('user_name') }} </span>
-                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm fw-bold"><i class="bi bi-box-arrow-right"></i> ログアウト</a>
-            </div>
-        </div>
-    </div>
-</div>
+{% set active = 'tests' %}{% include '_admin_nav.html' %}
 
-{% with messages = get_flashed_messages() %}
-{% if messages %}
-    {% for msg in messages %}
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i>{{ msg }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    {% endfor %}
-{% endif %}
-{% endwith %}
-
-
-
-
-<div class="row">
-    <!-- ============================================================ -->
-    <!-- 左側：新規試験登録 + 学生管理 + 更新履歴                      -->
-    <!-- ============================================================ -->
-    <div class="col-md-4 mb-4" style="margin-top: 60px;">
-        
-        <!-- ========================================================== -->
-        <!-- カード1: 新規試験登録                                      -->
-        <!-- ========================================================== -->
-        <div class="card shadow-sm border-0 bg-white rounded-3">
-            <div class="card-header bg-danger text-white py-3">
-                <h5 class="card-title mb-0 fw-bold"><i class="bi bi-file-earmark-arrow-up"></i> 新規試験（CBT）の登録</h5>
+<div class="row g-4">
+    <!-- 左: テスト登録 -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header text-white py-3" style="background: var(--school-color)">
+                <h2 class="h6 mb-0 fw-bold"><i class="bi bi-file-earmark-arrow-up"></i> 新しいテストを登録</h2>
             </div>
             <div class="card-body p-4">
-                <form method="POST" enctype="multipart/form-data">
+                <form method="POST" action="{{ url_for('school.upload_test') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-secondary">1. 試験名称 (例: 第1回 SPI模擬試験)</label>
-                        <input type="text" name="test_name" class="form-control" placeholder="テストの名前を入力" required>
+                        <label class="form-label fw-bold small text-secondary">1. 試験名</label>
+                        <input type="text" name="test_name" class="form-control" placeholder="例: 第1回 基礎力テスト" maxlength="200" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-secondary">2. 対象クラスを選択</label>
+                        <label class="form-label fw-bold small text-secondary">2. 対象クラス</label>
                         <select name="target_class" class="form-select" required>
                             <option value="" disabled selected>選択してください</option>
-                            {% for class_id in classes %}
-                                <option value="{{ class_id }}">{{ class_id }}</option>
-                            {% endfor %}
+                            <option value="*">全クラス</option>
+                            {% for c in classes %}<option value="{{ c.class_id }}">{{ c.class_id }}（{{ c.n }}名）</option>{% endfor %}
                         </select>
+                        {% if not classes %}<div class="form-text text-danger">先に「学生・アカウント」から学生CSVを登録してください。</div>{% endif %}
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-secondary">3. 制限時間 (分)</label>
-                        <input type="number" name="duration" class="form-control" value="30" min="1" required>
+                        <label class="form-label fw-bold small text-secondary">3. 制限時間（分）</label>
+                        <input type="number" name="duration" class="form-control" value="30" min="1" max="600" required>
                     </div>
-                    <div class="mb-4">
-                        <label class="form-label fw-bold text-secondary">4. 試験問題CSVファイル</label>
-                        <input type="file" name="test_csv" class="form-control" accept=".csv" required>
-                        <div class="form-text small text-muted mt-1">※UTF-8 (BOM付き) または Shift_JISのCSVに対応しています。</div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-secondary">4. 問題CSVファイル</label>
+                        <input type="file" name="test_csv" class="form-control" accept=".csv,text/csv" required>
+                        <div class="form-text">Excelで「CSV」形式で保存したファイル（UTF-8 / Shift_JIS 対応）。<br>
+                            <a href="{{ url_for('school.sample_csv', kind='test') }}"><i class="bi bi-download"></i> サンプルCSVをダウンロード</a></div>
                     </div>
-                    <button type="submit" class="btn btn-danger w-100 fw-bold py-2 shadow-sm">
-                        <i class="bi bi-cloud-upload"></i> テストをシステムに登録する
-                    </button>
+                    <button type="submit" class="btn btn-school w-100 fw-bold py-2"><i class="bi bi-cloud-upload"></i> 登録する</button>
                 </form>
             </div>
         </div>
-
-        <!-- ========================================================== -->
-        <!-- カード2: システム更新履歴                                   -->
-        <!-- ========================================================== -->
-        <div class="card shadow-sm border-0 bg-white rounded-3 mt-3">
-            <div class="card-header bg-secondary text-white py-1 px-3">
-                <small class="fw-bold">System Update History</small>
-            </div>
-            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
-                <table class="table table-sm table-borderless mb-0" style="font-family: 'Courier New', monospace; font-size: 0.7rem;">
-                    <tbody>
-                        <!-- ★ 更新履歴 ★ -->
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-16 17:40</td><td>問題文（選択解答に重複がないか）をチェック</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-16 17:35</td><td>右クリック不正修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-16 17:30</td><td>テスト解答時間を計測して管理画面に表示（時間表示修正）</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-09 12:29</td><td>テスト解答時間を計測して管理画面に表示</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-09 12:29</td><td>右クリック完全無効化、テキスト選択禁止、長押し禁止（不正防止強化）</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-09 12:29</td><td>レーダーチャート拡大、スキル表示削除、AIコメントを仕事視点に変更</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-09 07:32</td><td>レーダーチャート表示修正、各カードの高さ調整、スキルフォント統一</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-09 07:20</td><td>解答保存のタイムアウト対応と二重送信防止を強化</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-06 02:38</td><td>タイトルをMI RAIに変更（留学生向け就職基礎力育成システム）</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-06 02:01</td><td>受験結果並べ替え追加・修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-06 01:03</td><td>SSLエラー対応版に修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-07-06 00:48</td><td>ログイン不具合修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-25 21:48</td><td>DB接続プール導入</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-25 20:25</td><td>時間切れ/途中提出時に結果ページへ確実に遷移するよう修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-25 20:05</td><td>全画面表示を改善</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-25 19:32</td><td>学生の受験結果・リアルタイムログ並べ替え機能追加</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-25 19:32</td><td>セッション保持延長</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-21 23:40</td><td>出題問題をランダム表示実装</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-21 19:34</td><td>軽微なデザイン調整</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-20 19:20</td><td>バージョンを自動取得するように修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-20 19:12</td><td>フッターの戻り先をログイン状況に応じて切り替え</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-20 15:05</td><td>ローディング表示を統一、タイムアップ時も対応</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-20 14:35</td><td>トースト通知を追加</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-20 14:10</td><td>alertを削除し、ローディング表示を閉じられないように修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-20 13:39</td><td>次へボタンの表示タイミング改善と結果遷移時のローディング表示</td></tr> 
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 20:09</td><td>Basic認証を追加</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 23:32</td><td>AIコメントをDBに保存して再利用</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 22:03</td><td>先生用結果閲覧ページを作成</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 20:45</td><td>データ自動削除機能（7日/30日）</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 19:04</td><td>日本時間表示を修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 07:31</td><td>次へボタン保存中を赤色に変更</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-18 00:07</td><td>全画面強制終了を無効化</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-17 21:08</td><td>レーダーチャート表示を修正</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-17 19:32</td><td>Gemini AIコメント連携</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-16 22:02</td><td>志望動機作成機能を追加</td></tr>
-                        <tr><td class="text-nowrap" style="color: #000;">2026-06-15 23:18</td><td>管理画面レイアウトを調整</td></tr>  
-                            
-                    </tbody>
-                </table>
-            </div>
-            <!-- ======================================================== -->
-            <!-- 学生管理                                                  -->
-            <!-- ======================================================== -->
-            <div class="card-footer bg-light py-2 border-top">
-                <div class="d-flex align-items-center justify-content-between flex-wrap">
-                    <span class="small text-muted">Student Management</span>
-                    <div class="d-flex gap-2">
-                        <button onclick="showDummyMessage('登録')" class="btn btn-sm btn-outline-success">
-                            <i class="bi bi-person-plus-fill"></i> Add Student
-                        </button>
-                        <button onclick="showDummyMessage('削除')" class="btn btn-sm btn-outline-danger">
-                            <i class="bi bi-person-x-fill"></i> Delete Student
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer bg-light py-1 text-center border-top">
-                <small class="text-muted" style="font-size: 0.65rem;">
-                    <!-- 右側：テスト一覧 + 受験結果 -->
-                </small>
+        <div class="card border-0 bg-light mt-3 small">
+            <div class="card-body">
+                <div class="fw-bold mb-1"><i class="bi bi-lightbulb"></i> CSVの書き方</div>
+                <ul class="mb-0 ps-3 text-muted">
+                    <li>1行目は見出し（サンプルと同じ）</li>
+                    <li><code>Answer</code> は正解の<b>番号</b>（1〜10）か、選択肢と<b>同じ文字</b></li>
+                    <li>選択肢は <code>Answer_1</code>〜<code>Answer_10</code>（2つ以上）</li>
+                    <li><code>test genre</code> ごとに分野別の結果グラフが出ます</li>
+                </ul>
             </div>
         </div>
     </div>
 
-
-    <!-- 右側：テスト一覧 + 受験結果 -->
-    <div class="col-md-8 mb-4">
-
-        <!-- 自動削除機能の説明 -->
-        <div class="row mb-3">
-            <div class="col-md-12">
-                <div class="card border-warning bg-warning bg-opacity-10 shadow-sm">
-                    <div class="card-body py-2 px-3">
-                        <div class="d-flex align-items-center flex-wrap">
-                            <i class="bi bi-clock-history text-warning me-2" style="font-size: 1.2rem;"></i>
-                            <span class="small">
-                                <strong>📋 データ自動削除ルール</strong>
-                                <span class="text-muted mx-2">|</span>
-                                未受験テスト: <span class="badge bg-warning text-dark">7日</span> で削除
-                                <span class="text-muted mx-1">|</span>
-                                受験済み結果: <span class="badge bg-danger">30日</span> で削除
-                                <span class="text-muted mx-1">|</span>
-                                <span class="text-muted">⏰ 毎日深夜0時に自動実行</span>
-                            </span>
-                        </div>
-                    </div>
-                </div>
+    <!-- 右: テスト一覧・結果 -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-header bg-dark text-white py-3 d-flex justify-content-between">
+                <h2 class="h6 mb-0 fw-bold"><i class="bi bi-collection"></i> 登録済みのテスト</h2>
+                <span class="small">{{ tests|length }} 件</span>
+            </div>
+            <div class="table-responsive" style="max-height: 360px">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light sticky-top"><tr><th class="ps-3">試験名</th><th>対象</th><th>時間</th><th>問題</th><th>受験</th><th>公開</th><th class="text-end pe-3">操作</th></tr></thead>
+                    <tbody>
+                    {% for t in tests %}
+                    <tr>
+                        <td class="ps-3 fw-bold">{{ t.name }}<div class="text-muted fw-normal" style="font-size:.75rem">{{ t.created_at|to_jst }}</div></td>
+                        <td><span class="badge bg-primary">{{ '全クラス' if t.target_class == '*' else t.target_class }}</span></td>
+                        <td>{{ t.duration_min }}分</td>
+                        <td>{{ t.q_count }}問</td>
+                        <td><a href="{{ url_for('school.admin_dashboard', test=t.id) }}">{{ t.done_count }}件</a>{% if t.live_count %}<span class="badge bg-warning text-dark ms-1">受験中{{ t.live_count }}</span>{% endif %}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('school.toggle_publish', test_id=t.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm {{ 'btn-success' if t.is_published else 'btn-outline-secondary' }} py-0">{{ '公開中' if t.is_published else '非公開' }}</button>
+                            </form>
+                        </td>
+                        <td class="text-end pe-3">
+                            <form method="POST" action="{{ url_for('school.delete_test', test_id=t.id) }}" data-msg="「{{ t.name }}」と、その問題・受験結果をすべて削除します。元に戻せません。よろしいですか？" onsubmit="return confirm(this.dataset.msg);">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash3"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-5">まだテストがありません。左のフォームからCSVを登録してください。</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <!-- 現在公開中のテスト一覧 -->
-        <div class="card shadow-sm border-0 bg-white rounded-3 mb-4">
-            <div class="card-header bg-dark text-white py-3">
-                <h5 class="card-title mb-0 fw-bold"><i class="bi bi-hdd-network"></i> 現在公開中のテスト一覧</h5>
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-secondary text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 class="h6 mb-0 fw-bold"><i class="bi bi-bar-chart-line"></i> 受験結果</h2>
+                <form class="d-flex gap-2" method="GET">
+                    <select name="test" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">すべてのテスト</option>
+                        {% for t in tests %}<option value="{{ t.id }}" {{ 'selected' if test_filter == t.id }}>{{ t.name }}</option>{% endfor %}
+                    </select>
+                    <select name="class" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">全クラス</option>
+                        {% for c in classes %}<option value="{{ c.class_id }}" {{ 'selected' if class_filter == c.class_id }}>{{ c.class_id }}</option>{% endfor %}
+                    </select>
+                    <a class="btn btn-sm btn-light text-nowrap" href="{{ url_for('school.export_results', test=test_filter) }}"><i class="bi bi-filetype-csv"></i> CSV出力</a>
+                </form>
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">ID</th>
-                                <th>試験名</th>
-                                <th>対象クラス</th>
-                                <th>制限時間</th>
-                                <th class="pe-3 text-center">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% if tests %}
-                                {% for t in tests %}
-                                <tr>
-                                    <td class="ps-3 text-muted">{{ t.id }}</td>
-                                    <td class="fw-bold text-dark">{{ t.name }}</td>
-                                    <td><span class="badge bg-primary">{{ t.target_class }}</span></td>
-                                    <td>{{ t.duration }} 分</td>
-                                    <td class="pe-3 text-center">
-                                        <form action="{{ url_for('delete_test', test_id=t.id) }}" method="POST" class="d-inline" onsubmit="return confirm('【警告】このテストと、紐づいているすべての問題データを完全に削除します。よろしいですか？');">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger fw-bold shadow-sm">
-                                                <i class="bi bi-trash3-fill"></i> 削除
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            {% else %}
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted py-5">登録されているテストはありません。</td>
-                                </tr>
-                            {% endif %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        <!-- 学生の受験結果テーブルの上に追加 -->
-        <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-light">
-            <span class="small text-muted">並び替え：</span>
-            <div class="d-flex gap-2 flex-wrap">
-                <button class="btn btn-sm btn-outline-secondary sort-btn" onclick="sortTable('test_name')">テスト名順</button>
-                <button class="btn btn-sm btn-outline-secondary sort-btn" onclick="sortTable('class_id')">クラス順</button>
-                <button class="btn btn-sm btn-outline-secondary sort-btn" onclick="sortTable('student_name')">氏名順</button>
-                <button class="btn btn-sm btn-outline-secondary sort-btn" onclick="sortTable('score')">得点順</button>
-                <button class="btn btn-sm btn-outline-secondary sort-btn" onclick="sortTable('timestamp')">日時順</button>
-                <button class="btn btn-sm btn-outline-secondary" onclick="resetTableOrder()">🔄 リセット</button>
-            </div>
-        </div>
-
-        <!-- 学生の受験結果 -->
-        <div class="card shadow-sm border-0 bg-white rounded-3">
-            <div class="card-header bg-secondary text-white py-3">
-                <h5 class="card-title mb-0 fw-bold"><i class="bi bi-journal-text"></i> 学生の受験結果・リアルタイムログ</h5>
-            </div>
-            <div class="card-body p-0">
-            <div class="table-responsive" style="max-height: 595px; overflow-y: auto;">
-                <table class="table table-hover align-middle mb-0" id="results-table">
-                    <thead class="table-light">
+            <div class="table-responsive" style="max-height: 600px">
+                <table class="table table-hover align-middle mb-0 small" id="results-table">
+                    <thead class="table-light sticky-top">
                         <tr>
-                            <th class="ps-3">学生ID / 氏名</th>
-                            <th>クラス</th>
-                            <th>受けたテスト</th>
-                            <th>得点</th>
-                            <th>経過時間</th>  <!-- ★★★ 追加 ★★★ -->
-                            <th>日時</th>
-                            <th class="text-center" style="width: 80px;">操作</th>
+                            <th class="ps-3 sortable" data-key="0">学籍番号 / 氏名</th>
+                            <th class="sortable" data-key="1">クラス</th>
+                            <th class="sortable" data-key="2">テスト</th>
+                            <th class="sortable" data-key="3" data-num="1">得点</th>
+                            <th class="sortable" data-key="4" data-num="1">所要時間</th>
+                            <th class="sortable" data-key="5">提出日時</th>
+                            <th class="text-center">操作</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% if results %}
-                            {% for r in results %}
-                            <tr>
-                                <td class="ps-3">
-                                    <div class="fw-bold text-dark">{{ r.student_name }}</div>
-                                    <div class="small text-muted">{{ r.student_id }}</div>
-                                </td>
-                                <td><span class="badge bg-light text-dark border">{{ r.class_id }}</span></td>
-                                <td class="small fw-bold">{{ r.test_name }}</td>
-                                <td>
-                                    {% if r.score == 0 %}
-                                        <span class="badge bg-danger text-white p-2">0点 (失格)</span>
-                                    {% else %}
-                                        <span class="badge bg-success p-2 fw-bold" style="font-size: 0.9rem;">{{ r.score }} 点</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-muted small">{{ r.elapsed_time_str or '-' }}</td>  <!-- ★★★ 追加 ★★★ -->
-                                <td class="text-muted small" style="font-size: 0.8rem;">{{ r.timestamp | to_jst }}</td>
-                                <td class="text-center">
-                                    <a href="{{ url_for('teacher_view_result', result_id=r.id) }}" 
-                                    class="btn btn-sm btn-outline-primary" 
-                                    target="_blank"
-                                    title="結果を詳細表示">
-                                        <i class="bi bi-eye"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="7" class="text-center text-muted py-5">まだ受験データはありません。</td>
-                            </tr>
-                        {% endif %}
+                    {% for r in results %}
+                    <tr>
+                        <td class="ps-3" data-v="{{ r.student_name }}"><div class="fw-bold">{{ r.student_name }}</div><div class="text-muted">{{ r.student_id }}</div></td>
+                        <td data-v="{{ r.class_id }}"><span class="badge bg-light text-dark border">{{ r.class_id }}</span></td>
+                        <td data-v="{{ r.test_name }}">{{ r.test_name }}</td>
+                        <td data-v="{{ -1 if r.status == 'cheated' else r.score }}">
+                            {% if r.status == 'cheated' %}<span class="badge bg-danger" title="{{ r.cheat_reason or '' }}">失格</span>
+                            {% else %}<span class="badge bg-success fs-6">{{ r.score }}点</span>{% endif %}
+                        </td>
+                        <td data-v="{{ r.elapsed_seconds or 0 }}" class="text-muted">{{ r.elapsed_seconds|duration }}</td>
+                        <td data-v="{{ r.submitted_at|to_jst('%Y-%m-%d %H:%M:%S') }}" class="text-muted">{{ r.submitted_at|to_jst }}</td>
+                        <td class="text-center text-nowrap">
+                            <a href="{{ url_for('school.teacher_view_result', attempt_id=r.id) }}" class="btn btn-sm btn-outline-primary py-0" target="_blank" title="詳細"><i class="bi bi-eye"></i></a>
+                            <form method="POST" action="{{ url_for('school.delete_result', attempt_id=r.id) }}" class="d-inline" onsubmit="return confirm('この受験結果を削除しますか？（失格の場合は再受験できるようになります）');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger py-0" title="削除"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-5">まだ受験データはありません。</td></tr>
+                    {% endfor %}
                     </tbody>
                 </table>
             </div>
+            <div class="card-footer small text-muted">見出しをクリックすると並べ替えできます（もう一度で逆順）。</div>
         </div>
-        </div>
-
     </div>
 </div>
-
+{% endblock %}
+{% block scripts %}
+<style>.sortable { cursor: pointer; user-select: none; } .sortable.asc::after { content: ' ▲'; } .sortable.desc::after { content: ' ▼'; }</style>
 <script>
-function showDummyMessage(action) {
-    alert('🔒 サーバー管理者のみ変更ができます。\n（現在は試験表示中です）');
-}
-
-// ========== 並べ替え機能（修正版：日時対応） ==========
-let currentOrder = 'asc';
-let lastSortedColumn = null;
-let originalRows = [];
-
-// ページ読み込み時に元の順序を保存
-document.addEventListener('DOMContentLoaded', function() {
-    const tbody = document.querySelector('#results-table tbody');
-    if (tbody) {
-        const rows = tbody.querySelectorAll('tr');
-        // 「データなし」行を除外
-        originalRows = Array.from(rows).filter(row => 
-            row.querySelector('td') && 
-            !row.querySelector('td').textContent.includes('まだ受験データはありません')
-        );
-    }
+document.querySelectorAll('#results-table .sortable').forEach(th => {
+    th.addEventListener('click', () => {
+        const tbody = th.closest('table').querySelector('tbody');
+        const rows = [...tbody.querySelectorAll('tr')].filter(r => r.children.length > 1);
+        const idx = +th.dataset.key, num = !!th.dataset.num;
+        const dir = th.classList.contains('asc') ? -1 : 1;
+        th.closest('tr').querySelectorAll('.sortable').forEach(x => x.classList.remove('asc', 'desc'));
+        th.classList.add(dir === 1 ? 'asc' : 'desc');
+        rows.sort((a, b) => {
+            const x = a.children[idx].dataset.v, y = b.children[idx].dataset.v;
+            return dir * (num ? (+x - +y) : x.localeCompare(y, 'ja', {numeric: true}));
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    });
 });
-
-function sortTable(column) {
-    const tbody = document.querySelector('#results-table tbody');
-    if (!tbody) return;
-    
-    const rows = tbody.querySelectorAll('tr');
-    // 「データなし」行を除外
-    const dataRows = Array.from(rows).filter(row => 
-        row.querySelector('td') && 
-        !row.querySelector('td').textContent.includes('まだ受験データはありません')
-    );
-    
-    if (dataRows.length === 0) return;
-    
-    // 同じカラムの場合は昇順/降順を切り替え
-    if (lastSortedColumn === column) {
-        currentOrder = currentOrder === 'asc' ? 'desc' : 'asc';
-    } else {
-        lastSortedColumn = column;
-        currentOrder = 'asc';
-    }
-    
-    // ソート実行
-    dataRows.sort((a, b) => {
-        let aVal, bVal;
-        
-        // カラムに応じて値を取得
-        const cells = a.querySelectorAll('td');
-        const bCells = b.querySelectorAll('td');
-        
-        switch(column) {
-            case 'student_name':
-                aVal = cells[0]?.querySelector('.fw-bold')?.textContent?.trim() || '';
-                bVal = bCells[0]?.querySelector('.fw-bold')?.textContent?.trim() || '';
-                break;
-            case 'class_id':
-                aVal = cells[1]?.textContent?.trim() || '';
-                bVal = bCells[1]?.textContent?.trim() || '';
-                break;
-            case 'test_name':
-                aVal = cells[2]?.textContent?.trim() || '';
-                bVal = bCells[2]?.textContent?.trim() || '';
-                break;
-            case 'score':
-                const aScoreText = cells[3]?.textContent?.trim() || '0点';
-                const bScoreText = bCells[3]?.textContent?.trim() || '0点';
-                aVal = parseInt(aScoreText.replace(/[^0-9]/g, '')) || 0;
-                bVal = parseInt(bScoreText.replace(/[^0-9]/g, '')) || 0;
-                break;
-            case 'timestamp':
-                // ★★★ 日時は文字列のまま比較（YYYY-MM-DD HH:MM:SS） ★★★
-                aVal = cells[4]?.textContent?.trim() || '';
-                bVal = bCells[4]?.textContent?.trim() || '';
-                // ★★★ 日時をDateオブジェクトに変換して比較（より正確） ★★★
-                // ただし、すでに文字列比較で問題ないはず
-                break;
-            default:
-                aVal = '';
-                bVal = '';
-        }
-        
-        // 数値の場合は数値比較
-        if (column === 'score') {
-            return currentOrder === 'asc' ? aVal - bVal : bVal - aVal;
-        }
-        
-        // ★★★ 日時の場合は文字列比較（YYYY-MM-DD HH:MM:SS 形式） ★★★
-        // この形式は文字列比較でも正しくソートできる
-        if (column === 'timestamp') {
-            const result = aVal.localeCompare(bVal);
-            return currentOrder === 'asc' ? result : -result;
-        }
-        
-        // 文字列の場合は日本語対応で比較
-        const result = aVal.toString().localeCompare(bVal.toString(), 'ja');
-        return currentOrder === 'asc' ? result : -result;
-    });
-    
-    // ソート後、テーブルに再挿入
-    dataRows.forEach(row => tbody.appendChild(row));
-    
-    // ボタンの表示を更新
-    updateButtonStyles(column);
-}
-
-function resetTableOrder() {
-    const tbody = document.querySelector('#results-table tbody');
-    if (!tbody || originalRows.length === 0) return;
-    
-    // 元の順序に戻す
-    originalRows.forEach(row => tbody.appendChild(row));
-    lastSortedColumn = null;
-    currentOrder = 'asc';
-    
-    // ボタンのスタイルをリセット
-    document.querySelectorAll('.sort-btn').forEach(btn => {
-        btn.classList.remove('btn-primary', 'active');
-        btn.classList.add('btn-outline-secondary');
-    });
-}
-
-function updateButtonStyles(column) {
-    // 全てのボタンをリセット
-    document.querySelectorAll('.sort-btn').forEach(btn => {
-        btn.classList.remove('btn-primary', 'active');
-        btn.classList.add('btn-outline-secondary');
-    });
-    
-    // 現在のソートボタンにクラスを追加
-    const buttons = document.querySelectorAll('.sort-btn');
-    const columnMap = {
-        'test_name': 0,
-        'class_id': 1,
-        'student_name': 2,
-        'score': 3,
-        'timestamp': 4
-    };
-    const idx = columnMap[column];
-    if (idx !== undefined && buttons[idx]) {
-        buttons[idx].classList.remove('btn-outline-secondary');
-        buttons[idx].classList.add('btn-primary', 'active');
-        // 昇順/降順の表示を追加
-        buttons[idx].textContent = buttons[idx].textContent.replace(/[▲▼]/, '') + (currentOrder === 'asc' ? ' ▲' : ' ▼');
-    }
-}
 </script>
 {% endblock %}

@@ -3,136 +3,105 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-    <title>{% block title %}{% endblock %} | MI RAI</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}{% endblock %} | {{ school.name if school else service_name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
     <style>
-        html, body {
-            height: 100%;
-            margin: 0;
-            padding: 0;
-        }
-        
-        body {
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
-        
-        .main-content {
-            flex: 1;
-        }
-        
-        .navbar {
-            margin-bottom: 0 !important;
-            padding-top: 0.5rem;
-            padding-bottom: 0.5rem;
-            flex-shrink: 0;
-        }
-        
-        /* ★★★ タイトルデザイン（変更部分） ★★★ */
-        .navbar-brand {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            line-height: 1.3;
-            text-decoration: none;
-        }
-        .navbar-brand .brand-main {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: #0d6efd;
-            letter-spacing: 1px;
-        }
-        .navbar-brand .brand-main .highlight {
-            color: #10b981;
-        }
-        .navbar-brand .brand-sub {
-            font-size: 0.7rem;
-            color: #6c757d;
-            font-weight: 400;
-            letter-spacing: 0.5px;
-        }
-        .navbar-brand .brand-sub .jp {
-            font-size: 0.6rem;
-            color: #adb5bd;
-        }
-        @media (max-width: 576px) {
-            .navbar-brand .brand-main {
-                font-size: 1.2rem;
-            }
-            .navbar-brand .brand-sub {
-                font-size: 0.55rem;
-            }
-            .navbar-brand .brand-sub .jp {
-                font-size: 0.5rem;
-            }
-        }
-        
-        /* フッター - シンプルに最下部固定 */
-        .footer {
-            flex-shrink: 0;
-            background-color: #fff;
-            border-top: 1px solid #dee2e6;
-            padding: 0.5rem 0;
-            font-size: 0.75rem;
-            color: #adb5bd;
-        }
-        
-        @media (max-width: 768px) {
-            .footer {
-                font-size: 0.65rem;
-                padding: 0.35rem 0;
-            }
-        }
+        :root { --school-color: {{ school.theme_color if school else '#0d6efd' }}; }
+        html, body { height: 100%; margin: 0; }
+        body { display: flex; flex-direction: column; min-height: 100vh; background: #f5f7fb;
+               font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+        .main-content { flex: 1; }
+        .app-navbar { background: #fff; border-bottom: 3px solid var(--school-color); padding: .5rem 0; }
+        .app-brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; color: #1f2937; }
+        .app-brand img { height: 40px; width: auto; max-width: 160px; object-fit: contain; }
+        .app-brand .name { font-weight: 700; font-size: 1.25rem; color: var(--school-color); line-height: 1.2; }
+        .app-brand .sub { font-size: .7rem; color: #6b7280; }
+        .btn-school { background: var(--school-color); border-color: var(--school-color); color: #fff; }
+        .btn-school:hover { filter: brightness(.92); color: #fff; }
+        .flash-msg { white-space: pre-line; }
+        .footer { flex-shrink: 0; background: #fff; border-top: 1px solid #e5e7eb; padding: .5rem 0; font-size: .75rem; color: #9ca3af; }
+        @media (max-width: 576px) { .app-brand .name { font-size: 1rem; } .app-brand img { height: 32px; } }
     </style>
+    <script>
+        // 同一オリジンへの POST 等に CSRF トークンを自動付与
+        (function () {
+            const token = document.querySelector('meta[name="csrf-token"]').content;
+            const orig = window.fetch;
+            window.fetch = function (input, init) {
+                init = init || {};
+                const method = (init.method || 'GET').toUpperCase();
+                const url = typeof input === 'string' ? input : input.url;
+                const sameOrigin = url.startsWith('/') || url.startsWith(location.origin);
+                if (sameOrigin && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+                    const h = new Headers(init.headers || {});
+                    h.set('X-CSRF-Token', token);
+                    init.headers = h;
+                }
+                return orig(input, init);
+            };
+        })();
+        window.APP_BASE = "{{ url_for('school.home')[:-1] if school else '' }}";
+    </script>
+    {% block head %}{% endblock %}
 </head>
 <body>
-    <!-- ヘッダー -->
-    <nav class="navbar navbar-dark shadow-sm" style="background-color: #fff; border-bottom: 2px solid #0d6efd;">
-        <div class="container">
-            <a class="navbar-brand" href="{{ url_for('index') }}">
-                <div class="brand-main">
-                    <i class="bi bi-book-half" style="margin-right: 8px; font-size: 1.4rem; color: #0d6efd;"></i>
-                    MI <span class="highlight">RAI</span>
-                </div>
-                <div class="brand-sub">
-                    留学生のための就職基礎力育成システム
-                    <span class="jp">｜日本企業で働くための力を育てる</span>
+    <nav class="app-navbar shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            {% if school %}
+            <a class="app-brand" href="{{ url_for('school.home') }}">
+                {% if school.has_logo %}<img src="{{ url_for('school.logo') }}" alt="">{% endif %}
+                <div>
+                    <div class="name">{{ school.name }}</div>
+                    <div class="sub">{{ service_name }} ｜ Web CBT</div>
                 </div>
             </a>
-            
-            {% if session.get('user_id') %}
-            <div class="text-dark d-flex align-items-center">
-                <span class="me-3 bg-light px-3 py-1 rounded-pill small border">
-                    <i class="bi bi-person-badge me-1"></i>{{ session.get('user_name') }}（{{ session.get('class_id') }}）
+            {% else %}
+            <a class="app-brand" href="{{ url_for('public.index') }}">
+                <i class="bi bi-book-half fs-3" style="color: var(--school-color)"></i>
+                <div><div class="name">{{ service_name }}</div><div class="sub">CSVではじめるWeb CBT</div></div>
+            </a>
+            {% endif %}
+
+            {% if user %}
+            <div class="d-flex align-items-center gap-2">
+                <span class="bg-light px-3 py-1 rounded-pill small border d-none d-sm-inline">
+                    <i class="bi bi-person-badge me-1"></i>{{ user.name }}{% if user.class_id %}（{{ user.class_id }}）{% endif %}
                 </span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-gear"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('school.change_password') }}"><i class="bi bi-key me-2"></i>パスワード変更</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('school.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>ログアウト</a></li>
+                    </ul>
+                </div>
             </div>
             {% endif %}
         </div>
     </nav>
 
-    <!-- メインコンテンツ -->
     <div class="container mt-4 main-content">
+        {% block flashes %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat if cat in ['success','danger','warning','info'] else 'info' }} alert-dismissible fade show shadow-sm flash-msg" role="alert">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+            {% endfor %}
+        {% endwith %}
+        {% endblock %}
         {% block content %}{% endblock %}
     </div>
 
-    <!-- フッター -->
     <footer class="footer">
         <div class="container text-center">
-            <p class="mb-0">
-                <i class="bi bi-c-circle"></i> 2026 MI RAI
-                <span class="mx-2">|</span>
-                留学生のための就職基礎力育成システム
-                <span class="mx-2">|</span>
-                ver.{{ app_version }}
-            </p>
+            &copy; {{ service_name }}{% if school %} ｜ {{ school.name }}{% endif %} ｜ ver.{{ app_version }}
         </div>
     </footer>
 
     <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

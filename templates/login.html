@@ -1,38 +1,34 @@
 {% extends "layout.html" %}
 {% block title %}ログイン{% endblock %}
 {% block content %}
-
-<div class="row justify-content-center" style="margin-top: 5%;">
-    <div class="col-md-5">
-        <div class="card shadow-lg p-4 bg-white rounded-3">
-            <div class="text-center mb-4">
-                <h2 class="fw-bold text-primary">CBT SYSTEM</h2>
-            </div>
-
-            {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                {% for message in messages %}
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <i class="bi bi-exclamation-circle-fill me-2"></i>{{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+<div class="row justify-content-center" style="margin-top: 4%;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <div style="height: 6px; background: var(--school-color)"></div>
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    {% if school.has_logo %}<img src="{{ url_for('school.logo') }}" alt="" style="max-height:64px;max-width:220px" class="mb-3">{% endif %}
+                    <h1 class="h4 fw-bold mb-1">{{ school.name }}</h1>
+                    <p class="text-muted small mb-0">学生・先生 共通ログイン</p>
                 </div>
-                {% endfor %}
-            {% endif %}
-            {% endwith %}
-
-            <form method="POST">
-                <div class="mb-3">
-                    <input type="text" name="id" class="form-control form-control-lg" placeholder="ログインID" required>
-                </div>
-                <div class="mb-4">
-                    <input type="password" name="password" class="form-control form-control-lg" placeholder="パスワード" required>
-                </div>
-                <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold mb-3">ログイン</button>
-            </form>
-
-            <div class="text-center mt-2">
-                <a href="{{ url_for('register') }}" class="btn btn-outline-success btn-sm w-100 mb-3">新規アカウント作成はこちら</a>
-                <a href="{{ url_for('password_reset') }}" class="text-decoration-none small text-muted">パスワードを忘れた方・再設定はこちら</a>
+                <form method="POST" autocomplete="on">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary" for="login_id">ログインID（学籍番号など）</label>
+                        <input type="text" id="login_id" name="login_id" value="{{ login_id or '' }}" class="form-control form-control-lg" autocomplete="username" required autofocus>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-secondary" for="password">パスワード</label>
+                        <input type="password" id="password" name="password" class="form-control form-control-lg" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-school btn-lg w-100 fw-bold">ログイン</button>
+                </form>
+                {% if school.login_message %}
+                <div class="alert alert-light border small mt-4 mb-0" style="white-space: pre-line">{{ school.login_message }}</div>
+                {% endif %}
+                <p class="text-center text-muted small mt-4 mb-0">
+                    <i class="bi bi-info-circle"></i> パスワードを忘れた場合は、先生に再発行を依頼してください。
+                </p>
             </div>
         </div>
     </div>

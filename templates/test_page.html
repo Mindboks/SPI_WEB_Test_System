@@ -131,7 +131,7 @@
             <i class="bi bi-play-fill"></i> 理解しました！開始する
         </button>
         <div style="margin-top: 14px;">
-            <button class="btn btn-outline-secondary" onclick="location.href='/student_dashboard'" style="font-size: 0.9rem; border-color: #475569; color: #94a3b8;">
+            <button class="btn btn-outline-secondary" onclick="location.href=DASHBOARD_URL" style="font-size: 0.9rem; border-color: #475569; color: #94a3b8;">
                 <i class="bi bi-arrow-left"></i> 試験を中止して戻る
             </button>
         </div>
@@ -151,7 +151,7 @@
             <i class="bi bi-fullscreen"></i> 全画面に戻る
         </button>
         <div style="margin-top: 15px;">
-            <button onclick="window.location.href='/student_dashboard'" class="btn btn-outline-danger" style="font-size: 0.9rem;">
+            <button onclick="window.location.href=DASHBOARD_URL" class="btn btn-outline-danger" style="font-size: 0.9rem;">
                 <i class="bi bi-box-arrow-right"></i> 試験を中止する
             </button>
         </div>
@@ -181,7 +181,7 @@
             </p>
         </div>
         <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
-            <button onclick="window.location.href='/student_dashboard'" class="btn btn-danger btn-lg fw-bold px-5 py-3 shadow" style="border-radius: 12px; min-width: 200px; font-size: 1.1rem;">
+            <button onclick="window.location.href=DASHBOARD_URL" class="btn btn-danger btn-lg fw-bold px-5 py-3 shadow" style="border-radius: 12px; min-width: 200px; font-size: 1.1rem;">
                 <i class="bi bi-house me-2"></i> ダッシュボードに戻る
             </button>
         </div>
@@ -416,7 +416,7 @@ function triggerCheatDetection(reason) {
     console.log(`【不正検知】${reason}`);
     
     // サーバーに通知（失格処理）
-    fetch(`/student/test/${testId}/cheated`, { 
+    fetch(`${APP_BASE}/student/test/${testId}/cheated`, { 
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ reason: reason })
@@ -475,6 +475,8 @@ const skillMap = {
 let currentQNo = 1;
 const totalQuestions = parseInt("{{ total_q }}");
 const testId = "{{ test.id }}";
+const DASHBOARD_URL = "{{ url_for('school.student_dashboard') }}";
+const LOGIN_URL = "{{ url_for('school.login') }}";
 let isSubmitting = false;
 let timeUpFlag = false;
 let cheatDetected = false;
@@ -489,7 +491,7 @@ showDebug('=== 試験ページ読み込み完了 ===');
 showDebug(`test_id: ${testId}, total_q: ${totalQuestions}`);
 
 // ====== タイマー制御 ======
-let durationMinutes = parseInt("{{ test.duration }}");
+let durationMinutes = parseInt("{{ test.duration_min }}");
 showDebug(`制限時間: ${durationMinutes}分`);
 
 if (!durationMinutes || durationMinutes <= 0) {
@@ -497,12 +499,8 @@ if (!durationMinutes || durationMinutes <= 0) {
     showDebug(`制限時間が不正な値のためデフォルト(30分)を使用`);
 }
 
-let endTime = localStorage.getItem("exam_end_time_id_" + testId);
-if (!endTime) {
-    endTime = new Date().getTime() + durationMinutes * 60 * 1000;
-    localStorage.setItem("exam_end_time_id_" + testId, endTime);
-    showDebug(`タイマー開始: ${durationMinutes}分`);
-}
+// 残り時間はサーバーが管理（再読み込み・別端末でも正しい残り時間になる）
+const endTime = new Date().getTime() + parseInt("{{ remaining_seconds }}") * 1000;
 
 function updateTimer() {
     let now = new Date().getTime();
@@ -518,19 +516,19 @@ function updateTimer() {
             const checkedRadio = document.querySelector('input[name="choice"]:checked');
             if (checkedRadio && currentQNo <= totalQuestions) {
                 const selectedChoice = checkedRadio.value;
-                fetch(`/api/student/test/${testId}/get_question/${currentQNo}`, {
+                fetch(`${APP_BASE}/api/student/test/${testId}/get_question/${currentQNo}`, {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
                     body: JSON.stringify({ choice: selectedChoice, skip: false })
                 })
                 .finally(() => {
                     setTimeout(function() {
-                        window.location.replace(`/student/test/${testId}/submit`);
+                        window.location.replace(`${APP_BASE}/student/test/${testId}/submit`);
                     }, 1500);
                 });
             } else {
                 setTimeout(function() {
-                    window.location.replace(`/student/test/${testId}/submit`);
+                    window.location.replace(`${APP_BASE}/student/test/${testId}/submit`);
                 }, 1500);
             }
         }
@@ -863,7 +861,7 @@ function safeApiCall(url, options = {}) {
                 isSessionError = true;
                 localStorage.removeItem("exam_end_time_id_" + testId);
                 alert('セッションが切れました。再度ログインしてください。');
-                window.location.href = '/login';
+                window.location.href = LOGIN_URL;
                 reject(new Error('Session expired'));
                 return;
             }
@@ -892,7 +890,7 @@ function safeApiCall(url, options = {}) {
 function loadQuestion(qNo) {
     if (isLoading) return;
     if (isSessionError) {
-        window.location.href = '/login';
+        window.location.href = LOGIN_URL;
         return;
     }
     
@@ -916,7 +914,7 @@ function loadQuestion(qNo) {
         <span class="text-muted">読み込み中...</span>
     `;
     
-    safeApiCall(`/api/student/test/${testId}/get_question/${qNo}`, {
+    safeApiCall(`${APP_BASE}/api/student/test/${testId}/get_question/${qNo}`, {
         method: 'GET'
     })
     .then(data => {
@@ -1073,7 +1071,7 @@ function submitAnswer(isSkip) {
         showToast('⚠️ 通信が遅れています。もう一度お試しください。', 4000);
     }, 15000);
     
-    fetch(`/api/student/test/${testId}/get_question/${currentQNo}`, {
+    fetch(`${APP_BASE}/api/student/test/${testId}/get_question/${currentQNo}`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ choice: selectedChoice, skip: isSkip }),
@@ -1093,7 +1091,7 @@ function submitAnswer(isSkip) {
             showLoading('📤 提出中', '結果を表示しています...');
             localStorage.removeItem("exam_end_time_id_" + testId);
             setTimeout(function() {
-                window.location.replace(`/student/test/${testId}/submit`);
+                window.location.replace(`${APP_BASE}/student/test/${testId}/submit`);
             }, 1000);
         } else {
             nextBtn.disabled = false;
@@ -1176,18 +1174,18 @@ function confirmSubmit() {
     const checkedRadio = document.querySelector('input[name="choice"]:checked');
     if (checkedRadio && currentQNo <= totalQuestions) {
         const selectedChoice = checkedRadio.value;
-        safeApiCall(`/api/student/test/${testId}/get_question/${currentQNo}`, {
+        safeApiCall(`${APP_BASE}/api/student/test/${testId}/get_question/${currentQNo}`, {
             method: "POST",
             body: JSON.stringify({ choice: selectedChoice, skip: false })
         })
         .finally(() => {
             localStorage.removeItem("exam_end_time_id_" + testId);
             // ★★★ 直接提出画面へ遷移（window.location.replace） ★★★
-            window.location.replace(`/student/test/${testId}/submit`);
+            window.location.replace(`${APP_BASE}/student/test/${testId}/submit`);
         });
     } else {
         localStorage.removeItem("exam_end_time_id_" + testId);
-        window.location.replace(`/student/test/${testId}/submit`);
+        window.location.replace(`${APP_BASE}/student/test/${testId}/submit`);
     }
 }
 

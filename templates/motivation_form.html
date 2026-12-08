@@ -244,7 +244,7 @@
                         <button type="reset" class="btn btn-outline-secondary btn-lg px-4 py-2 fw-bold">
                             <i class="bi bi-eraser me-2"></i> クリア
                         </button>
-                        <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-danger btn-lg px-4 py-2 fw-bold">
+                        <a href="{{ url_for('school.student_dashboard') }}" class="btn btn-outline-danger btn-lg px-4 py-2 fw-bold">
                             <i class="bi bi-arrow-left me-2"></i> もどる
                         </a>
                     </div>
@@ -310,9 +310,10 @@
 </div>
 
 <script>
+    function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
     // 5分ごとにセッションを維持
     setInterval(() => {
-        fetch('/api/check_session', { credentials: 'include' })
+        fetch(APP_BASE + '/api/ping', { credentials: 'include' })
             .then(res => res.json())
             .catch(() => {});
     }, 300000);  // 5分
@@ -456,7 +457,7 @@ async function generateMotivation() {
     
     try {
         // credentials: 'include' を追加してCookieを送信（重要！）
-        const response = await fetch('/api/generate_motivation', {
+        const response = await fetch(APP_BASE + '/api/generate_motivation', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -470,7 +471,7 @@ async function generateMotivation() {
         // 認証エラーの場合
         if (response.status === 401) {
             alert('セッションが切れました。再度ログインしてください。');
-            window.location.href = '/login';
+            window.location.href = APP_BASE + '/login';
             return;
         }
         
@@ -493,7 +494,7 @@ async function generateMotivation() {
         const resultArea = document.getElementById('result-area');
         
         if (motivationText) {
-            let html = (result.motivation || '').replace(/\n/g, '<br>');
+            let html = escapeHtml(result.motivation || '').replace(/\n/g, '<br>');
             // サンプル文章かどうかチェック（○○が含まれていたら警告）
             if (html.includes('○○') || html.includes('△△')) {
                 console.warn('【警告】フォールバック文章が返されました。Gemini APIが動作していない可能性があります。');
@@ -501,8 +502,8 @@ async function generateMotivation() {
             }
             motivationText.innerHTML = html;
         }
-        if (hobbyText) hobbyText.innerHTML = (result.hobby || '').replace(/\n/g, '<br>');
-        if (selfprText) selfprText.innerHTML = (result.self_pr || '').replace(/\n/g, '<br>');
+        if (hobbyText) hobbyText.innerHTML = escapeHtml(result.hobby || '').replace(/\n/g, '<br>');
+        if (selfprText) selfprText.innerHTML = escapeHtml(result.self_pr || '').replace(/\n/g, '<br>');
         if (resultArea) resultArea.style.display = 'block';
         
         // 結果までスクロール

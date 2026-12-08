@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% block title %}運営者ログイン{% endblock %}
+{% block content %}
+<div class="row justify-content-center" style="margin-top: 5%;">
+    <div class="col-md-5">
+        <div class="card shadow border-0 rounded-4"><div class="card-body p-5">
+            <h1 class="h5 fw-bold mb-4 text-center"><i class="bi bi-shield-lock"></i> 運営者ログイン</h1>
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input name="login_id" class="form-control mb-3" placeholder="運営者ID" autocomplete="username" required>
+                <input type="password" name="password" class="form-control mb-4" placeholder="パスワード" autocomplete="current-password" required>
+                <button class="btn btn-dark w-100">ログイン</button>
+            </form>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

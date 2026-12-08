@@ -1,0 +1,139 @@
+{% extends "layout.html" %}
+{% block title %}学生・アカウント管理{% endblock %}
+{% block content %}
+{% set active = 'users' %}{% include '_admin_nav.html' %}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <!-- 学生CSV -->
+        <div class="card shadow-sm border-0 rounded-3 mb-3">
+            <div class="card-header text-white py-3" style="background: var(--school-color)">
+                <h2 class="h6 mb-0 fw-bold"><i class="bi bi-person-lines-fill"></i> 学生をCSVで一括登録</h2>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('school.import_students') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="file" name="students_csv" class="form-control mb-2" accept=".csv,text/csv" required>
+                    <div class="form-text mb-3">
+                        列: <b>学籍番号・氏名・クラス・初期パスワード</b><br>
+                        ・初期パスワードが空欄なら自動で発行します<br>
+                        ・登録済みの学籍番号は「氏名・クラス」だけ更新します（進級時に便利）<br>
+                        <a href="{{ url_for('school.sample_csv', kind='students') }}"><i class="bi bi-download"></i> サンプルCSVをダウンロード</a>
+                    </div>
+                    <button class="btn btn-school w-100 fw-bold"><i class="bi bi-cloud-upload"></i> 取り込む</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 個別追加 -->
+        <div class="card shadow-sm border-0 rounded-3 mb-3">
+            <div class="card-header bg-white py-3"><h2 class="h6 mb-0 fw-bold"><i class="bi bi-person-plus"></i> 1人ずつ追加</h2></div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('school.create_user') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="role" class="form-select form-select-sm mb-2" id="role-select">
+                        <option value="student">学生</option>
+                        {% if user.role == 'school_admin' %}
+                        <option value="teacher">先生</option>
+                        <option value="school_admin">学校管理者</option>
+                        {% endif %}
+                    </select>
+                    <input name="login_id" class="form-control form-control-sm mb-2" placeholder="ログインID（半角英数字）" required>
+                    <input name="name" class="form-control form-control-sm mb-2" placeholder="氏名" required>
+                    <input name="class_id" id="class-input" class="form-control form-control-sm mb-3" placeholder="クラス（学生のみ）" list="class-list">
+                    <datalist id="class-list">{% for c in classes %}<option value="{{ c.class_id }}">{% endfor %}</datalist>
+                    <button class="btn btn-outline-dark btn-sm w-100">追加して初期パスワードを発行</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- クラス一括削除 -->
+        <div class="card border-danger border-opacity-25 rounded-3">
+            <div class="card-body p-4 small">
+                <div class="fw-bold text-danger mb-2"><i class="bi bi-trash3"></i> 卒業などでクラスごと削除</div>
+                <form method="POST" action="{{ url_for('school.delete_class') }}" onsubmit="return confirm('このクラスの学生と受験結果をすべて削除します。元に戻せません。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="class_id" class="form-select form-select-sm mb-2" required>
+                        <option value="" disabled selected>クラスを選択</option>
+                        {% for c in classes %}<option value="{{ c.class_id }}">{{ c.class_id }}（{{ c.n }}名）</option>{% endfor %}
+                    </select>
+                    <input name="confirm" class="form-control form-control-sm mb-2" placeholder="確認のためクラス名を入力" required>
+                    <button class="btn btn-outline-danger btn-sm w-100">削除する</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <!-- 学生一覧 -->
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 class="h6 mb-0 fw-bold"><i class="bi bi-people"></i> 学生一覧（{{ students|length }}名）</h2>
+                <form method="GET">
+                    <select name="class" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">全クラス</option>
+                        {% for c in classes %}<option value="{{ c.class_id }}" {{ 'selected' if class_filter == c.class_id }}>{{ c.class_id }}（{{ c.n }}名）</option>{% endfor %}
+                    </select>
+                </form>
+            </div>
+            <div class="table-responsive" style="max-height: 640px">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light sticky-top"><tr><th class="ps-3">学籍番号</th><th>氏名</th><th>クラス</th><th>状態</th><th>最終ログイン</th><th class="text-end pe-3">操作</th></tr></thead>
+                    <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td class="ps-3 font-monospace">{{ s.login_id }}</td>
+                        <td class="fw-bold">{{ s.name }}</td>
+                        <td>{{ s.class_id }}</td>
+                        <td>
+                            {% if s.no_password %}<span class="badge bg-secondary">パスワード未設定</span>
+                            {% elif s.locked %}<span class="badge bg-danger">ロック中</span>
+                            {% elif s.must_change_password %}<span class="badge bg-warning text-dark">初回未ログイン</span>
+                            {% else %}<span class="badge bg-success">利用中</span>{% endif %}
+                        </td>
+                        <td class="text-muted">{{ s.last_login_at|to_jst or '-' }}</td>
+                        <td class="text-end pe-3 text-nowrap">
+                            {% include '_user_actions.html' %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-5">学生が登録されていません。左のフォームからCSVを取り込んでください。</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 先生・管理者 -->
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-secondary text-white py-3"><h2 class="h6 mb-0 fw-bold"><i class="bi bi-person-badge"></i> 先生・学校管理者</h2></div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 small">
+                    <thead class="table-light"><tr><th class="ps-3">ログインID</th><th>氏名</th><th>権限</th><th>最終ログイン</th><th class="text-end pe-3">操作</th></tr></thead>
+                    <tbody>
+                    {% for s in staff %}
+                    <tr>
+                        <td class="ps-3 font-monospace">{{ s.login_id }}</td>
+                        <td class="fw-bold">{{ s.name }}{% if s.id == user.id %} <span class="badge bg-info text-dark">あなた</span>{% endif %}</td>
+                        <td>{{ role_labels[s.role] }}{% if s.locked %} <span class="badge bg-danger">ロック中</span>{% endif %}</td>
+                        <td class="text-muted">{{ s.last_login_at|to_jst or '-' }}</td>
+                        <td class="text-end pe-3 text-nowrap">
+                            {% if user.role == 'school_admin' and s.id != user.id %}{% include '_user_actions.html' %}{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if user.role != 'school_admin' %}<div class="card-footer small text-muted">先生アカウントの追加・変更は学校管理者が行います。</div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const roleSel = document.getElementById('role-select'), classIn = document.getElementById('class-input');
+function syncRole() { const st = roleSel.value === 'student'; classIn.style.display = st ? '' : 'none'; classIn.required = st; }
+roleSel.addEventListener('change', syncRole); syncRole();
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}学校を作成しました{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0 mx-auto" style="max-width: 640px"><div class="card-body p-5">
+    <h1 class="h5 fw-bold"><i class="bi bi-check-circle text-success"></i> 「{{ name }}」を作成しました</h1>
+    <div class="alert alert-danger small mt-3">初期パスワードは<b>この画面でしか表示されません</b>。学校の担当者に安全な方法で伝えてください。</div>
+    <table class="table table-bordered small">
+        <tr><th class="table-light" style="width:40%">ログインURL</th><td class="font-monospace">{{ login_url }}</td></tr>
+        <tr><th class="table-light">学校コード</th><td class="font-monospace">{{ code }}</td></tr>
+        <tr><th class="table-light">学校管理者ID</th><td class="font-monospace">{{ admin_id }}</td></tr>
+        <tr><th class="table-light">初期パスワード</th><td class="font-monospace fw-bold">{{ password }}</td></tr>
+    </table>
+    <a href="{{ url_for('platform.dashboard') }}" class="btn btn-dark btn-sm">一覧へ戻る</a>
+</div></div>
+{% endblock %}

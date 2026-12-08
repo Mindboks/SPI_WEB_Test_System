@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% block title %}学校設定{% endblock %}
+{% block content %}
+{% set active = 'settings' %}{% include '_admin_nav.html' %}
+<div class="row justify-content-center">
+<div class="col-lg-8">
+<div class="card shadow-sm border-0 rounded-3">
+    <div class="card-body p-4">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label class="form-label fw-bold small">学校名（画面上部に表示）</label>
+                <input name="name" class="form-control" value="{{ school.name }}" maxlength="100" required>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4">
+                    <label class="form-label fw-bold small">テーマカラー</label>
+                    <input type="color" name="theme_color" class="form-control form-control-color w-100" value="{{ school.theme_color }}">
+                </div>
+                <div class="col-sm-8">
+                    <label class="form-label fw-bold small">ロゴ画像（PNG / JPEG / WebP、300KBまで）</label>
+                    <input type="file" name="logo" class="form-control" accept="image/png,image/jpeg,image/webp">
+                    {% if school.has_logo %}
+                    <div class="d-flex align-items-center gap-3 mt-2">
+                        <img src="{{ url_for('school.logo') }}" alt="" style="max-height:48px">
+                        <label class="small"><input type="checkbox" name="remove_logo" value="1"> ロゴを削除する</label>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold small">ログイン画面の案内文（任意）</label>
+                <textarea name="login_message" class="form-control" rows="3" placeholder="例: 初期パスワードは担任の先生から配布されます。">{{ school.login_message }}</textarea>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-bold small d-block">機能</label>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="ai_comment_enabled" id="ai" value="1" {{ 'checked' if school.ai_comment_enabled }}>
+                    <label class="form-check-label" for="ai">結果画面にAIアドバイスを表示する（成績データのみ送信。氏名は送りません）</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="motivation_enabled" id="mo" value="1" {{ 'checked' if school.motivation_enabled }}>
+                    <label class="form-check-label" for="mo">学生に「就職サポート（志望動機・自己PR作成）」を表示する</label>
+                </div>
+            </div>
+            <button class="btn btn-school fw-bold px-4">保存する</button>
+        </form>
+        <hr class="my-4">
+        <p class="small text-muted mb-1">学生・先生のログインURL（このURLを配布してください）</p>
+        <div class="input-group">
+            <input class="form-control font-monospace" readonly value="{{ url_for('school.login', _external=True) }}" id="login-url">
+            <button class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('login-url').value); this.innerText='コピーしました'">コピー</button>
+        </div>
+        <p class="small text-muted mt-2 mb-0">学校コード: <b class="font-monospace">{{ school.code }}</b>（トップページからも入れます）</p>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}

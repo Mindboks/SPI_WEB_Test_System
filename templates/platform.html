@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% block title %}運営者画面{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-buildings"></i> 運営者画面 — 導入校の管理</h1>
+    <a href="{{ url_for('platform.logout') }}" class="btn btn-outline-danger btn-sm">ログアウト</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0"><div class="card-body p-4">
+            <h2 class="h6 fw-bold mb-3">学校を追加</h2>
+            <form method="POST" action="{{ url_for('platform.create_school') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="small fw-bold">学校コード（URLになります）</label>
+                <div class="input-group input-group-sm mb-2"><span class="input-group-text">/s/</span>
+                    <input name="code" class="form-control" placeholder="例: urawa" pattern="[a-z0-9][a-z0-9\-]{1,31}" required></div>
+                <input name="name" class="form-control form-control-sm mb-2" placeholder="学校名" required>
+                <input name="admin_login_id" class="form-control form-control-sm mb-2" placeholder="学校管理者のログインID" required>
+                <input name="admin_name" class="form-control form-control-sm mb-3" placeholder="学校管理者の氏名" required>
+                <button class="btn btn-dark btn-sm w-100">作成して初期パスワードを発行</button>
+            </form>
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <table class="table align-middle mb-0 small">
+                <thead class="table-light"><tr><th class="ps-3">コード</th><th>学校名</th><th>学生</th><th>先生</th><th>テスト</th><th>受験数</th><th>状態</th></tr></thead>
+                <tbody>
+                {% for s in schools %}
+                <tr>
+                    <td class="ps-3 font-monospace"><a href="{{ url_for('school.login', school_code=s.code) }}" target="_blank">{{ s.code }}</a></td>
+                    <td class="fw-bold"><span class="d-inline-block rounded-circle me-1" style="width:10px;height:10px;background:{{ s.theme_color }}"></span>{{ s.name }}</td>
+                    <td>{{ s.students }}</td><td>{{ s.staff }}</td><td>{{ s.tests }}</td><td>{{ s.attempts }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('platform.toggle_school', school_id=s.id) }}" onsubmit="return confirm('状態を切り替えますか？停止中の学校はログインできなくなります。');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm py-0 {{ 'btn-success' if s.is_active else 'btn-outline-secondary' }}">{{ '有効' if s.is_active else '停止中' }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-5">まだ学校がありません。</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

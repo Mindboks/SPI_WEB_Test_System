@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CBT System - 試験結果分析ダッシュボード</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>試験結果 - {{ res.test_name }} | {{ school.name }}</title>
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Urbanist:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -278,10 +278,14 @@
     
     <footer class="footer-bar">
         <div>
-            <a href="{{ url_for('student_dashboard') }}" class="back-btn"><i class="fa-solid fa-arrow-left"></i> ダッシュボードに戻る</a>
+            {% if user.role == 'student' %}
+            <a href="{{ url_for('school.student_dashboard') }}" class="back-btn"><i class="fa-solid fa-arrow-left"></i> マイページに戻る</a>
+            {% else %}
+            <a href="{{ url_for('school.admin_dashboard') }}" class="back-btn"><i class="fa-solid fa-arrow-left"></i> 管理画面に戻る</a>
+            {% endif %}
         </div>
         <div class="text-end pt-2">
-            受験ID: #{{ res.id }} &nbsp;|&nbsp; 実施日時: {{ res.timestamp }} &nbsp;|&nbsp; MI RAI
+            {{ res.test_name }} &nbsp;|&nbsp; {{ res.correct_count or 0 }} / {{ res.total_count or 0 }} 問正解 &nbsp;|&nbsp; 所要時間 {{ res.elapsed_seconds|duration }} &nbsp;|&nbsp; 実施日時: {{ res.submitted_at|to_jst }} &nbsp;|&nbsp; {{ school.name }}
         </div>
     </footer>
 </div>
@@ -423,7 +427,7 @@
     
     // ★★★ AIコメント取得 ★★★
     function loadAiComment() {
-        var resultId = "{{ result_id }}";
+        var resultId = "{{ res.id }}";
         var commentLoading = document.getElementById('comment-loading');
         var commentBody = document.getElementById('comment-body');
         
@@ -431,7 +435,7 @@
         
         console.log('【デバッグ】AIコメント取得開始: resultId=' + resultId);
         
-        fetch('/api/result/' + resultId + '/ai_comment')
+        fetch('{{ url_for('school.home') }}api/result/' + resultId + '/ai_comment')
             .then(function(res) {
                 if (!res.ok) throw new Error('HTTP error! status: ' + res.status);
                 return res.json();

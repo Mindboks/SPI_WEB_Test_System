@@ -1,6 +1,8 @@
 venv/
-# 追加
 __pycache__/
 *.pyc
 logs/
 cookies.txt
+.env
+backups/
+.pytest_cache/
