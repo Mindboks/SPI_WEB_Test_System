@@ -369,14 +369,14 @@
     <div class="container">
         <div class="cta text-center">
             <h2 class="section-title text-white mt-0">次のテストから、<br class="d-md-none">紙をなくしませんか。</h2>
-            <p class="mb-4" style="color:#cbd5e1">ご利用中の学校の方は、学校コードを入力してログインしてください。</p>
+            <p class="mb-4" style="color:#cbd5e1">ご利用中の学校の方は、学校から案内された学校コードを入力してログインしてください。</p>
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for cat, msg in messages %}<div class="alert alert-danger d-inline-block py-2 px-3 small">{{ msg }}</div>{% endfor %}
             {% endwith %}
             <form method="POST" action="{{ url_for('public.go_school') }}" class="code-form mx-auto">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="input-group input-group-lg">
-                    <input type="text" name="school_code" class="form-control" placeholder="学校コード（例: urawa）" autocapitalize="off" autocomplete="organization" required>
+                    <input type="text" name="school_code" class="form-control" placeholder="学校コード（例: H111310700041）" autocapitalize="off" autocomplete="organization" required>
                     <button class="btn btn-grad fw-bold px-4">ログインへ</button>
                 </div>
             </form>

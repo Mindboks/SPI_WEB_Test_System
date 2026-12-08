@@ -5,8 +5,18 @@ DBのポートは外部に公開しません。
 
 ## 0. 事前に用意するもの
 - VPS（メモリ2GB以上、Ubuntu 24.04、SSH鍵でログインできる状態）
-- 独自ドメイン（例: `cbt.example.com`）。DNS の A レコードを VPS の IP アドレスに向けておく
+- 独自ドメイン `cbtsy.com`（バリュードメイン）。下の「DNS設定」を済ませておく
 - VPSのパケットフィルターで 22 / 80 / 443 番ポートを開放
+
+## DNS設定（バリュードメイン）
+1. バリュードメインにログイン →「ドメイン」→「ドメインの設定操作」→ `cbtsy.com` の「DNS/URL」
+2. ネームサーバーがバリュードメインのもの（`ns1.value-domain.com` 等）になっていることを確認
+3. DNS設定欄に次の2行を入れて保存（`xxx.xxx.xxx.xxx` は VPS の IP アドレス）
+```
+a @ xxx.xxx.xxx.xxx
+a www xxx.xxx.xxx.xxx
+```
+反映には数分〜数時間かかります。反映後に起動すると、HTTPS証明書が自動で取得されます。
 
 ## 1. Docker のインストール
 ```bash
@@ -32,7 +42,7 @@ docker compose up -d --build
 docker compose exec app python manage.py init-db
 docker compose exec app python manage.py create-superadmin <運営者ID>
 ```
-`https://<DOMAIN>/` にトップページが表示されれば成功です。
+`https://cbtsy.com/` にトップページが表示されれば成功です。
 
 ## 4. 既存データ（Render）の移行 — 1回だけ
 Render 側は **読み取り専用** で接続するので、旧データは変更されません。
@@ -41,7 +51,7 @@ Render の管理画面で DB の「External Database URL」をコピーして実
 # まず dry-run（何も書き込まずに件数だけ確認）
 docker compose exec app python scripts/migrate_from_render.py \
   --old "<RenderのExternal URL>" \
-  --school-code urawa --school-name "〇〇学校" --dry-run
+  --school-code h111310700041 --school-name "浦和専門学校" --dry-run
 # 問題なければ --dry-run を外して本実行
 ```
 移行後:

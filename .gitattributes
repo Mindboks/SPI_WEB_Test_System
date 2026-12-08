@@ -1,0 +1,8 @@
+# VPS(Linux)で使うファイルは常に LF
+*.sh        text eol=lf
+*.py        text eol=lf
+*.sql       text eol=lf
+Dockerfile  text eol=lf
+Caddyfile   text eol=lf
+*.yml       text eol=lf
+.env.example text eol=lf

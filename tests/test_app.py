@@ -262,3 +262,12 @@ def test_platform_create_school(client):
     assert r.status_code == 200 and 'gamma' in html
     pw = re.search(r'初期パスワード</th><td class="font-monospace fw-bold">([^<]+)<', html).group(1)
     assert client.login('gamma', 'g-admin', pw).status_code == 302
+
+
+def test_official_school_code_any_case(client):
+    """浦和専門学校の正式な学校コードは大文字・全角で入力されても通る。"""
+    make_school('h111310700041', '浦和専門学校')
+    for typed in ['H111310700041', ' h111310700041 ', 'Ｈ１１１３１０７０００４１']:
+        r = client.post('/go', {'school_code': typed})
+        assert r.headers['Location'].endswith('/s/h111310700041/login'), typed
+    assert client.get('/s/H111310700041/login').status_code == 200

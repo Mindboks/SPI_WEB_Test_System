@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """トップページ（サービス紹介）と学校コード入力。"""
 import os
+import unicodedata
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
@@ -16,7 +17,8 @@ def index():
 
 @bp.route('/go', methods=['POST'])
 def go_school():
-    code = (request.form.get('school_code') or '').strip().lower()
+    # 大文字・全角・前後の空白を吸収（例: Ｈ１１１３… → h1113…）
+    code = unicodedata.normalize('NFKC', request.form.get('school_code') or '').strip().lower()
     if code and query_one('SELECT 1 FROM schools WHERE code = %s AND is_active', (code,)):
         return redirect(url_for('school.login', school_code=code))
     flash('学校コードが見つかりません。学校から配布された案内をご確認ください。', 'danger')

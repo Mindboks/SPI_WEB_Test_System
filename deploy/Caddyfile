@@ -1,3 +1,8 @@
+# https://cbtsy.com で公開。www 付きは www なしへ転送する。
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
 {$DOMAIN} {
 	encode gzip
 	reverse_proxy app:8000
