@@ -1,4 +1,4 @@
-/* 留学生向けのユニバーサルUI調整 */
+/* 共通UI調整 */
 body {
     background-color: #f0f2f5;
     font-family: 'Helvetica Neue', Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
@@ -30,7 +30,7 @@ body {
     font-size: 1.1rem;
 }
 
-/* 日本語がまだ不慣れな学生のために、英語表記（併記部分）の視覚的区別 */
+/* 英語併記部分の視覚的区別 */
 .text-muted-en {
     color: #6c757d;
     font-size: 0.85rem;

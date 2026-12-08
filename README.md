@@ -52,3 +52,12 @@ TEST_DATABASE_URL=postgresql://... pytest -q
 APP_ENV=development DATABASE_URL=postgresql://... python manage.py init-db
 APP_ENV=development DATABASE_URL=postgresql://... python app.py
 ```
+
+## ローカルで画面を確認する（デモデータ）
+VS Code の Go Live（Live Server）は HTML をそのまま表示するだけなので、このアプリ（Python）は動きません。
+PostgreSQL を用意したうえで、次のように起動してください。
+```bash
+APP_ENV=development DATABASE_URL=postgresql://.../spi_demo python scripts/seed_demo.py   # デモデータ作成（DBの中身は作り直し）
+APP_ENV=development DATABASE_URL=postgresql://.../spi_demo PORT=5000 python app.py
+```
+ブラウザで http://127.0.0.1:5000 を開きます。デモのパスワードは全員 `demo1234` です。
