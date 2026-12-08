@@ -73,7 +73,7 @@ APP_ENV=development DATABASE_URL=postgresql://... python app.py
    cd SPI_WEB_Test_System
    git switch feature/multi-school
    python -m venv venv
-   venv\Scriptsctivate          # Mac/Linux は source venv/bin/activate
+   venv\Scripts\activate          # Mac/Linux は source venv/bin/activate
    pip install -r requirements.txt
    ```
 3. 画面を動かして確認したいときは PostgreSQL が必要です（[公式インストーラー](https://www.postgresql.org/download/windows/) か Docker Desktop）。
